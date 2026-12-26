@@ -129,5 +129,5 @@ def run_syllabus_extraction(self, job_id: int) -> None:
         return
     except Exception as exc:
         mark_failed(job, UNEXPECTED, detail=repr(exc))
-        raise  # still logged by Celery (and Sentry, T2.10)
+        raise  # still logged by Celery
     save_ready(job, extraction, draft)
