@@ -85,6 +85,9 @@ def set_term_status(user, term: Term, status: str, *, reason: str = "") -> Term:
     if reason:
         after["reason"] = reason
     audit.record(user, action, term, before=before, after=after)
+    if action == "term.open":
+        for offering_id in CourseOffering.objects.filter(term=term).values_list("pk", flat=True):
+            schedule_refresh(offering_id)
     return term
 
 
