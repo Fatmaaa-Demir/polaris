@@ -335,7 +335,7 @@ def po_set_detail(request, set_id):
         "catalog/po_set_detail.html",
         {
             "po_set": po_set,
-            "outcomes": po_set.outcomes.annotate(links=Count("lo_weights")),
+            "outcomes": po_set.outcomes.annotate(links=Count("lo_weights")).order_by("number"),
             "copy_form": POSetCopyForm(program=program),
             "section": "outcomes",
         },
@@ -362,7 +362,7 @@ def po_set_copy(request, set_id):
         "catalog/po_set_detail.html",
         {
             "po_set": po_set,
-            "outcomes": po_set.outcomes.annotate(links=Count("lo_weights")),
+            "outcomes": po_set.outcomes.annotate(links=Count("lo_weights")).order_by("number"),
             "copy_form": form,
             "section": "outcomes",
         },

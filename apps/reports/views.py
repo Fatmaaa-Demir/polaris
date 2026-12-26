@@ -99,13 +99,13 @@ def department(request):
 def attainment_students(request, po_id):
     program = head_program_or_404(request.user)
     po = get_object_or_404(ProgramOutcome, pk=po_id, po_set__program=program)
-    terms, _include_open, _form = _selected_terms(request, program)
+    filters = DashboardFilterForm(request.GET, program=program).filters()
     options = AttainmentOptionsForm(request.GET or None)
     by, _target = options.values()
     key = request.GET.get("key", "")
     if not key:
         raise Http404
-    rows = attainment_students_for(program, po=po, by=by, key=key, terms=terms)
+    rows = attainment_students_for(program, po=po, by=by, key=key, terms=filters.terms, cohort=filters.cohort)
     users = User.objects.in_bulk([r.student_id for r in rows])
     return render(
         request,

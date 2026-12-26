@@ -243,7 +243,7 @@
               {% for cell in row.cells %}
                 <td class="text-end num text-nowrap">
                   {% if cell.rate is None %}<span class="dept-muted">–</span>
-                  {% else %}<a href="{% url 'reports:attainment_students' row.po.pk %}?by={{ attainment.by }}&amp;key={{ cell.key }}">{{ cell.rate|pct }}</a>
+                  {% else %}<a href="{% url 'reports:attainment_students' row.po.pk %}{% query_transform by=attainment.by key=cell.key %}">{{ cell.rate|pct }}</a>
                     <span class="small dept-muted">({{ cell.attaining }}/{{ cell.scored }})</span>{% endif %}
                 </td>
               {% endfor %}
