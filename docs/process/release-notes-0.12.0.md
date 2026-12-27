@@ -39,15 +39,19 @@ Changes since v0.11.0 (23 December 2026). Production:
   visible focus, reduced motion, deferred scripts, Chart.js loaded only on the
   student profile. An axe-core check runs on key pages in the nightly browser
   tests, and query budgets guard the heavy pages.
-- Scores refresh after an enrollment import, and for a term's offerings when
-  the term is opened (#70).
+- Scores refresh after an enrollment import (#70), and for every student when
+  a term is opened (#70, #72).
 - A grade upload mapped to a deleted assessment is rejected, and syllabus apply
   is hidden once the course has grades (#70).
 - Program outcomes are listed in numeric order (#70).
 - Drilling down from the department dashboard keeps its filters (#70).
 - The uptime check (`.github/workflows/uptime.yml`, every 15 minutes) now
   checks the Railway production URL (#70, #71).
-- Follow-up fixes: see PR TODO.
+- Follow-up fixes from the review of #70 (#72): an OBS import job always ends
+  (failed, or handed to the syllabus reader with its normal retries); OBS
+  imports count toward the 10-a-day limit and are audited; head pages follow
+  the program switcher only in programs where the user is head; a few 500
+  errors on bad input are now 404s.
 
 ## Documentation
 
@@ -60,8 +64,6 @@ Changes since v0.11.0 (23 December 2026). Production:
 - New migrations: `catalog` 0003 and 0004, `ingestion` 0002, `reports` 0002
   and 0003. `scripts/start.sh` applies them when the container starts.
 - New packages: `httpx`, `sentry-sdk`, `polib`.
-- Local Compose now maps Postgres to port 15432 and Redis to 16379 (#70).
-  Update `DATABASE_URL` and `REDIS_URL` in your `.env` (see `.env.example`).
 - Tests: TODO: final test count.
 
 ## Known limitations

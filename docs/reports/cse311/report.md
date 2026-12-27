@@ -15,9 +15,9 @@ GitHub: https://github.com/OnurHaniffa/polaris · Live: https://web-production-1
 
 | Member | What they carried out | Main pull requests (merge commits on develop) |
 |---|---|---|
-| Onur | Project specification and build guide, repository, CI, Docker and Railway deployment; design system, login and navigation; course setup, weight grids, grade sheet, mapping checks, password reset; bulk grade upload; AI syllabus reader; Ask POlaris assistant; CD pipeline; UI redesign; diagrams | 28: #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #42, #45, #46, #49, #51, #53, #54, #55, #56, #57, #58, #59, #60, #61, #63 |
-| Fatmanur | Roles and permissions; publishing grades; student PO profile; course results; department overview; enrollment CSV import; demo data; coverage heat map, score snapshots, attainment, filters, exports, audit history viewer, end-to-end tests, accessibility pass; setup cloning, PO transcript, reminder emails | 20: #5, #15, #16, #17, #18, #19, #20, #34, #35, #36, #37, #38, #39, #40, #44, #48, #64, #65, #66, #67 |
-| Zeynep | Data model and migrations, the department’s 11 program outcomes, scoring engine and data loaders, first demo data | 1: #4 |
+| Onur | Project specification and build guide, repository, CI, Docker and Railway deployment; design system, login and navigation; course setup, weight grids, grade sheet, mapping checks, password reset; bulk grade upload; AI syllabus reader; Ask POlaris assistant; CD pipeline; UI redesign; diagrams | 31: #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #42, #45, #46, #49, #51, #53, #54, #55, #56, #57, #58, #59, #60, #61, #63, #71, #72, #73 |
+| Fatmanur | Roles and permissions; publishing grades; student PO profile; course results; department overview; enrollment CSV import; demo data; coverage heat map, score snapshots, attainment, filters, exports, audit history viewer, end-to-end tests, accessibility pass; setup cloning, PO transcript, reminder emails | 21: #5, #15, #16, #17, #18, #19, #20, #34, #35, #36, #37, #38, #39, #40, #44, #48, #64, #65, #66, #67, #68 |
+| Zeynep | Data model and migrations, the department’s 11 program outcomes, scoring engine and data loaders, first demo data; teaching assistants, syllabus import from OBS, language switcher, program switching, Sentry wiring, fixes from the final review, CSE 321 report draft | 2: #4, #70 |
 
 Pull requests are attributed to the author of most of their commits. Line counts are not used, because generated documents and migrations distort them.
 
@@ -39,7 +39,7 @@ Across Sprints 0–9 we completed 159 points, about 16 per sprint. Sprints 0–3
 
 > TODO: screenshot Insights → Code frequency.
 
-The gap from mid-November to early December is the pause described in Section 2. Contribution is uneven: most commits are by two members, and Zeynep’s work is concentrated in the Sprint 1 domain code (pull request #4).
+The gap from mid-November to early December is the pause described in Section 2. Contribution is uneven: most commits are by two members, and Zeynep’s work is concentrated in the Sprint 1 domain code (pull request #4) and the Sprint 9 features at the end (pull request #70).
 
 ## 4. Branching model
 

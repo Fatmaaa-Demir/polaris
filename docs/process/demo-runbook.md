@@ -41,9 +41,9 @@ Never put passwords in this repository, the reports or the slides.
   production uses the console email backend. Don't promise an email on screen.
 - OBS may be down (it was in planned maintenance on 27 December). Use the PDF
   upload for the live syllabus read, not the OBS link.
-- Opening a planned term only refreshes the scores of students in that term's
-  offerings. If someone opens a term during the demo, run `rebuild_scores`
-  afterwards so every student's scores for that term are there.
+- Opening a planned term refreshes every student's stored scores in the
+  background (#72). Give the worker a minute before showing that term on the
+  department dashboard.
 
 ## If something goes wrong
 
