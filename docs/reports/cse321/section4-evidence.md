@@ -11,8 +11,8 @@ All measurements were taken on 27 December 2026. The raw outputs are in
 | Plans with and without the enrollment indexes | Restored copy, PostgreSQL 17.12 | `sql/idx_grade_enrollment.sql` (drops both indexes inside a transaction, then rolls back) | `plans-restored-copy-pg17.txt` |
 | The same at 100× the grades | Scaled local copy (141,100 grade rows, synthetic) | same script | `plans-scaled-copy-pg17.txt` |
 | Materialized-view refresh timings | Restored copy, PostgreSQL 17.12 | 5 × `REFRESH MATERIALIZED VIEW CONCURRENTLY` per view | `mv-refresh-timings-pg17.txt` |
-| Backup and restore drill | Production → local copy | `pg_dump -Fc` in the Railway Postgres container, `pg_restore --exit-on-error`, row counts per table, `rebuild_scores --check` | `row-counts-production-vs-restored.tsv` (all 35 tables equal); `rebuild_scores --check`: 0 mismatches on the copy and on production |
-| Railway backups | Railway dashboard, Postgres → Backups | read | no schedule (Pro plan needed); one platform snapshot on 13 Dec |
+| Backup and restore drill | Production → local copy | `pg_dump -Fc` in the Railway Postgres container, `pg_restore --exit-on-error`, row counts per table, `rebuild_scores --check` | `backup-drill.txt`, `row-counts-production-vs-restored.tsv` |
+| Railway backups | Railway dashboard, Postgres → Backups | read by eye on 27 Dec | no schedule (Pro plan needed); one platform snapshot on 13 Dec |
 
 Production was only read. Every experiment that changes the schema ran on a
 local copy.
