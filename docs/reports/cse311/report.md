@@ -94,9 +94,13 @@ From 29 October to 27 December, the CI workflow ran 99 times. 76 runs succeeded,
 | [52150044219](https://github.com/OnurHaniffa/polaris/actions/runs/52150044219), [52150044213](https://github.com/OnurHaniffa/polaris/actions/runs/52150044213) | Release v0.12.0, pull request #74 into `main`. CI passed with 2,056 tests and 92% coverage, and the E2E workflow passed its 10 browser tests. |
 | [52150354054](https://github.com/OnurHaniffa/polaris/actions/runs/52150354054) | The merge of #74 into `main`. CD ran CI again, deployed v0.12.0 to Railway, and `/healthz` answered 200 after 10 seconds. |
 
-![Failed CI run](../../process/sprint-00/ci-red-run.png)
+![Failed CI run](figures/s5-ci-red-run.png)
 
-![Passing CI run](../../process/sprint-00/ci-green-run.png)
+*Run 40931885751, the deliberate failure on pull request #11: `test` is red, so the merge is blocked.*
+
+![Passing CI run](figures/s5-ci-green-run.png)
+
+*Run 40932428369, the same pull request after the revert: all three checks pass.*
 
 ## 6. Getting Real principles
 

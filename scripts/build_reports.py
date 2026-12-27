@@ -32,13 +32,44 @@ REPORTS = {
     "cse311": (REPO / "docs/reports/cse311/report.md", "POlaris-CSE311-report.pdf", "CSE 311"),
     "cse321": (REPO / "docs/reports/cse321/report.md", "POlaris-CSE321-report.pdf", "CSE 321"),
 }
+# The same header block and section kicker as the mid-semester report (docs/checkpoint/build_report.py).
+HEADS = {
+    "cse311": ("Final report, CSE 311 Software, December 2026", "01", "CSE 311 Software"),
+    "cse321": ("Final report, CSE 321 Data Systems, December 2026", "02", "CSE 321 Data Systems"),
+}
+TEAM = "Onur Mohamed Haniffa, Fatmanur Demir, Zeynep Uygun"
+REPO_URL = "https://github.com/OnurHaniffa/polaris"
+LIVE_URL = "web-production-153e9.up.railway.app"
+
+
+def header_html(name: str) -> str:
+    subtitle, number, label = HEADS[name]
+    return (
+        '<header class="doc-head">\n'
+        '<p class="doc-title">POlaris</p>\n'
+        f'<p class="doc-sub">{html.escape(subtitle)}</p>\n'
+        '<div class="doc-rule"></div>\n'
+        f'<p class="doc-meta"><b>Team POlaris:</b>&#8194;{html.escape(TEAM)}</p>\n'
+        f'<p class="doc-meta last"><b>GitHub:</b>&#8194;{REPO_URL}&#8195;&#8195;<b>Live demo:</b>&#8194;{LIVE_URL}</p>\n'
+        "</header>\n"
+        f'<p class="kicker"><span class="num">{number}</span>{html.escape(label)}</p>\n'
+    )
+
+
+def midterm_structure(markdown: str) -> str:
+    """Drop the report's own title lines (the header block replaces them) and number the
+    sections the way the mid-semester report did: "Section 1. ...". """
+    start = re.search(r"^## ", markdown, flags=re.M)
+    if start:
+        markdown = markdown[start.start():]
+    return re.sub(r"^## (\d+)\. ", r"## Section \1. ", markdown, flags=re.M)
 
 # GitHub-flavoured Markdown (pipe tables, autolinks) plus pandoc's figure detection for
 # an image alone in its paragraph. YAML front matter is off so a stray `---` can't break it.
 PANDOC_FROM = "gfm+implicit_figures-yaml_metadata_block"
 
 # Page geometry. Keep in sync with the @page margins in print.css.
-TEXT_WIDTH_MM = 210 - 2 * 19
+TEXT_WIDTH_MM = 210 - 2 * 20  # must match the left/right @page margins in print.css
 MAX_FIGURE_HEIGHT_MM = 120  # under half the text block, so a figure never fills a page
 SMALL_IMAGE_PX = 600  # narrower than this: print at natural size (96 px/in), don't blow up
 PX_TO_MM = 25.4 / 96
@@ -301,7 +332,7 @@ def format_code_blocks(body: str) -> str:
     return PRE_RE.sub(one_block, body)
 
 
-def to_html(markdown_html: str, report_dir: Path, title: str) -> str:
+def to_html(markdown_html: str, report_dir: Path, title: str, head: str = "") -> str:
     body = LINE_ANCHOR_RE.sub("", markdown_html)
     body = re.sub(r"<colgroup>.*?</colgroup>\s*", "", body, flags=re.S)
     body = URL_LINK_RE.sub(r'<a class="url" \1>', body)
@@ -311,7 +342,7 @@ def to_html(markdown_html: str, report_dir: Path, title: str) -> str:
     body = format_code_blocks(body)
     return (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{body}</body>\n</html>\n"
+        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{head}{body}</body>\n</html>\n"
     )
 
 
@@ -368,8 +399,8 @@ def build(name: str) -> None:
     out_path.unlink(missing_ok=True)  # never leave a stale PDF behind a failed build
     if not report_path.is_file():
         raise BuildError(f"report not found: {shown(report_path)}")
-    markdown = expand_includes(report_path.read_text(encoding="utf-8"), report_path)
-    document = to_html(run_pandoc(markdown), report_path.parent, f"POlaris {course} report")
+    markdown = midterm_structure(expand_includes(report_path.read_text(encoding="utf-8"), report_path))
+    document = to_html(run_pandoc(markdown), report_path.parent, f"POlaris {course} report", header_html(name))
     pages = render_pdf(document, report_path.parent, out_path)
     print(f"{name}: {pages} pages -> {shown(out_path)}")
 

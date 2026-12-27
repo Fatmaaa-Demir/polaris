@@ -1,35 +1,89 @@
-/* Print stylesheet for the POlaris course reports.
-   Used by scripts/build_reports.py (pandoc HTML -> WeasyPrint PDF).
-   Grey and black text, navy headings, no accent colours.
-   The left/right page margins must match TEXT_WIDTH_MM in the script. */
+/* Print stylesheet for the POlaris final reports.
+   Same visual system as the mid-semester report (docs/checkpoint/build_report.py) and the
+   checkpoint deck: navy headings, a grey section number, grey small-caps labels, light grey
+   panels, no accent colour. Avenir Next for text and DIN Alternate for labels (the mid-semester
+   Google Doc used Nunito Sans and Barlow only because Google Docs has neither).
+   Used by scripts/build_reports.py. The left/right page margins must match TEXT_WIDTH_MM. */
 
 @page {
   size: A4;
-  margin: 18mm 19mm 20mm 19mm;
+  margin: 15mm 20mm 17mm 20mm;
 
-  @bottom-center {
+  @bottom-right {
     content: counter(page) " / " counter(pages);
-    font-family: "Avenir Next", Helvetica, Arial, sans-serif;
-    font-size: 8.5pt;
-    color: #707070;
+    font-family: "DIN Alternate", "Avenir Next", Helvetica, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.06em;
+    color: #8593a8;
   }
 }
 
 html {
   font-family: "Avenir Next", Helvetica, Arial, sans-serif;
   font-size: 10.5pt;
-  line-height: 1.4;
-  color: #262626;
+  line-height: 1.42;
+  color: #2a364a;
 }
 
 body {
   margin: 0;
 }
 
+/* ---- Header block and kicker, as on the mid-semester report ----------------------- */
+
+.doc-head {
+  margin: 0 0 7mm;
+}
+
+.doc-title {
+  font-size: 26pt;
+  font-weight: 700;
+  color: #101e31;
+  line-height: 1;
+  margin: 0;
+}
+
+.doc-sub {
+  font-size: 12.5pt;
+  color: #2a364a;
+  margin: 1.2mm 0 2.6mm;
+}
+
+.doc-rule {
+  width: 26mm;
+  border-top: 1.6pt solid #101e31;
+  margin: 0 0 2.8mm;
+}
+
+.doc-meta {
+  font-size: 10pt;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.doc-meta b {
+  color: #101e31;
+}
+
+.kicker {
+  font-family: "DIN Alternate", "Avenir Next", Helvetica, sans-serif;
+  font-size: 10pt;
+  color: #8593a8;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin: 0 0 1mm;
+  break-after: avoid;
+}
+
+.kicker .num {
+  letter-spacing: 0.1em;
+  margin-right: 5mm;
+}
+
 /* ---- Text ------------------------------------------------------------------------ */
 
 p {
-  margin: 0 0 0.6em;
+  margin: 0 0 0.55em;
   orphans: 3;
   widows: 3;
   overflow-wrap: break-word;
@@ -38,7 +92,11 @@ p {
 strong,
 b {
   font-weight: 600;
-  color: #111;
+  color: #101e31;
+}
+
+em {
+  font-style: italic;
 }
 
 a {
@@ -49,22 +107,24 @@ a {
 ul,
 ol {
   margin: 0 0 0.6em;
-  padding-left: 1.4em;
+  padding-left: 1.3em;
 }
 
 li {
-  margin: 0.15em 0;
+  margin: 0.12em 0;
 }
 
 li > p {
-  margin-bottom: 0.3em;
+  margin-bottom: 0.25em;
 }
 
+/* Blockquotes become the deck's note bar: a light grey panel, no coloured edge. */
 blockquote {
-  margin: 0 0 0.7em;
-  padding: 0.05em 0 0.05em 0.8em;
-  border-left: 1.5pt solid #c8c8c8;
-  color: #555;
+  margin: 0.3em 0 0.8em;
+  padding: 2mm 3mm;
+  background: #eef1f5;
+  font-size: 10pt;
+  line-height: 1.38;
 }
 
 blockquote p:last-child {
@@ -73,7 +133,7 @@ blockquote p:last-child {
 
 hr {
   border: 0;
-  border-top: 0.5pt solid #bdbdbd;
+  border-top: 0.5pt solid #aebaca;
   margin: 1em 0;
 }
 
@@ -93,32 +153,33 @@ h6 {
 }
 
 h1 {
-  font-size: 17pt;
-  margin: 1.2em 0 0.55em;
+  font-size: 16pt;
+  margin: 1em 0 0.4em;
 }
 
+/* "Section 1. ..." */
 h2 {
-  font-size: 13.5pt;
-  margin: 1.35em 0 0.45em;
+  font-size: 12pt;
+  margin: 1.3em 0 0.4em;
 }
 
 h3 {
-  font-size: 11.5pt;
-  margin: 1.15em 0 0.4em;
+  font-size: 10.5pt;
+  margin: 1.05em 0 0.3em;
 }
 
 h4,
 h5,
 h6 {
-  font-size: 10.5pt;
-  margin: 1em 0 0.3em;
+  font-size: 10pt;
+  margin: 0.9em 0 0.25em;
 }
 
-body > :first-child {
-  margin-top: 0;
+.kicker + h2 {
+  margin-top: 0.2em;
 }
 
-/* ---- Code: Menlo, at least 9 pt, long lines wrap instead of clipping ------------- */
+/* ---- Code: Menlo on a grey panel, long lines wrap instead of clipping ------------ */
 
 code,
 kbd,
@@ -128,20 +189,19 @@ pre {
 }
 
 code {
-  font-size: 0.88em;
-  color: #1a1a1a;
+  font-size: 0.86em;
+  color: #101e31;
 }
 
 pre {
-  font-size: 9pt;
-  line-height: 1.4;
+  font-size: 8.6pt;
+  line-height: 1.38;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   tab-size: 4;
-  color: #1a1a1a;
-  background: #f5f5f5;
-  border: 0.5pt solid #d9d9d9;
-  padding: 2.4mm 3mm;
+  color: #2a364a;
+  background: #eef1f5;
+  padding: 2.6mm 3.2mm;
   margin: 0.2em 0 0.9em;
   orphans: 4;
   widows: 4;
@@ -152,23 +212,19 @@ pre code {
   color: inherit;
 }
 
-/* One box per source line; the script sets a hanging indent so a wrapped line
-   continues four columns right of where the line itself starts. */
 pre .ln {
   display: inline-block;
 }
 
-/* Tokens such as --cov-report=xml stay on one line; lines break at spaces. */
 pre .nw {
   white-space: nowrap;
 }
 
-/* Short blocks (marked by the script) move to the next page rather than split. */
 pre.keep {
   break-inside: avoid;
 }
 
-/* Syntax highlighting in greyscale only. */
+/* Syntax highlighting in navy and greys only. */
 code .kw,
 code .cf,
 code .fu,
@@ -177,7 +233,7 @@ code .im,
 code .al,
 code .er {
   font-weight: bold;
-  color: #000;
+  color: #101e31;
 }
 
 code .co,
@@ -187,7 +243,7 @@ code .cv,
 code .in,
 code .wa {
   font-style: italic;
-  color: #6e6e6e;
+  color: #8593a8;
 }
 
 code .st,
@@ -195,17 +251,17 @@ code .vs,
 code .ss,
 code .ch,
 code .sc {
-  color: #4a4a4a;
+  color: #4a5568;
 }
 
-/* ---- Tables: thin grey rules, light grey header, cells top-aligned --------------- */
+/* ---- Tables: the deck's card rows (grey caps labels, banded rows, no grid) ------- */
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.3em 0 1em;
-  font-size: 9pt;
-  line-height: 1.32;
+  margin: 0.4em 0 1em;
+  font-size: 9.3pt;
+  line-height: 1.3;
 }
 
 thead {
@@ -218,18 +274,36 @@ tr {
 
 th,
 td {
-  padding: 1.3mm 2mm;
-  border-top: 0.5pt solid #c4c4c4;
-  border-bottom: 0.5pt solid #c4c4c4;
+  padding: 1.4mm 2.2mm;
+  border: 0;
   text-align: left;
   vertical-align: top;
   overflow-wrap: break-word;
 }
 
 th {
-  background: #ececec;
+  font-family: "DIN Alternate", "Avenir Next", Helvetica, sans-serif;
+  font-weight: normal;
+  font-size: 8pt;
+  color: #8593a8;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding-bottom: 1.6mm;
+  border-bottom: 0.6pt solid #aebaca;
+}
+
+th[align="right"],
+td[align="right"] {
+  text-align: right;
+}
+
+tbody tr:nth-child(odd) td {
+  background: #eef1f5;
+}
+
+td:first-child {
+  color: #101e31;
   font-weight: 600;
-  color: #111;
 }
 
 td code,
@@ -237,21 +311,18 @@ th code {
   font-size: 0.92em;
 }
 
-/* Links whose text is a URL (marked by the script) may break anywhere, so a long
-   URL never widens a table column or runs into the margin. Words, names and code
-   identifiers only break when nothing else fits. */
 a.url {
   overflow-wrap: anywhere;
 }
 
-/* ---- Figures: centred, within the margins, caption in small grey ----------------- */
+/* ---- Figures: centred, caption in small grey italics ------------------------------ */
 
 img {
   max-width: 100%;
 }
 
 figure {
-  margin: 0.6em 0 1em;
+  margin: 0.7em 0 1em;
   text-align: center;
   break-inside: avoid;
 }
@@ -263,20 +334,20 @@ figure img {
 }
 
 figcaption {
-  margin-top: 0.45em;
+  margin-top: 0.5em;
   font-size: 8.5pt;
   line-height: 1.35;
-  color: #6b6b6b;
+  font-style: italic;
+  color: #8593a8;
   text-align: center;
 }
 
 figcaption strong {
-  color: #4a4a4a;
+  color: #8593a8;
+  font-weight: 600;
 }
-
-/* ---- Footnotes -------------------------------------------------------------------- */
 
 .footnotes {
   font-size: 9pt;
-  color: #444;
+  color: #4a5568;
 }
