@@ -1,0 +1,282 @@
+/* Print stylesheet for the POlaris course reports.
+   Used by scripts/build_reports.py (pandoc HTML -> WeasyPrint PDF).
+   Grey and black text, navy headings, no accent colours.
+   The left/right page margins must match TEXT_WIDTH_MM in the script. */
+
+@page {
+  size: A4;
+  margin: 18mm 19mm 20mm 19mm;
+
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: "Avenir Next", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #707070;
+  }
+}
+
+html {
+  font-family: "Avenir Next", Helvetica, Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.4;
+  color: #262626;
+}
+
+body {
+  margin: 0;
+}
+
+/* ---- Text ------------------------------------------------------------------------ */
+
+p {
+  margin: 0 0 0.6em;
+  orphans: 3;
+  widows: 3;
+  overflow-wrap: break-word;
+}
+
+strong,
+b {
+  font-weight: 600;
+  color: #111;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  margin: 0 0 0.6em;
+  padding-left: 1.4em;
+}
+
+li {
+  margin: 0.15em 0;
+}
+
+li > p {
+  margin-bottom: 0.3em;
+}
+
+blockquote {
+  margin: 0 0 0.7em;
+  padding: 0.05em 0 0.05em 0.8em;
+  border-left: 1.5pt solid #c8c8c8;
+  color: #555;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+hr {
+  border: 0;
+  border-top: 0.5pt solid #bdbdbd;
+  margin: 1em 0;
+}
+
+/* ---- Headings: navy, never left alone at the bottom of a page -------------------- */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #101e31;
+  font-weight: 600;
+  line-height: 1.2;
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+h1 {
+  font-size: 17pt;
+  margin: 1.2em 0 0.55em;
+}
+
+h2 {
+  font-size: 13.5pt;
+  margin: 1.35em 0 0.45em;
+}
+
+h3 {
+  font-size: 11.5pt;
+  margin: 1.15em 0 0.4em;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 10.5pt;
+  margin: 1em 0 0.3em;
+}
+
+body > :first-child {
+  margin-top: 0;
+}
+
+/* ---- Code: Menlo, at least 9 pt, long lines wrap instead of clipping ------------- */
+
+code,
+kbd,
+samp,
+pre {
+  font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace;
+}
+
+code {
+  font-size: 0.88em;
+  color: #1a1a1a;
+}
+
+pre {
+  font-size: 9pt;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  color: #1a1a1a;
+  background: #f5f5f5;
+  border: 0.5pt solid #d9d9d9;
+  padding: 2.4mm 3mm;
+  margin: 0.2em 0 0.9em;
+  orphans: 4;
+  widows: 4;
+}
+
+pre code {
+  font-size: inherit;
+  color: inherit;
+}
+
+/* One box per source line; the script sets a hanging indent so a wrapped line
+   continues four columns right of where the line itself starts. */
+pre .ln {
+  display: inline-block;
+}
+
+/* Tokens such as --cov-report=xml stay on one line; lines break at spaces. */
+pre .nw {
+  white-space: nowrap;
+}
+
+/* Short blocks (marked by the script) move to the next page rather than split. */
+pre.keep {
+  break-inside: avoid;
+}
+
+/* Syntax highlighting in greyscale only. */
+code .kw,
+code .cf,
+code .fu,
+code .bu,
+code .im,
+code .al,
+code .er {
+  font-weight: bold;
+  color: #000;
+}
+
+code .co,
+code .do,
+code .an,
+code .cv,
+code .in,
+code .wa {
+  font-style: italic;
+  color: #6e6e6e;
+}
+
+code .st,
+code .vs,
+code .ss,
+code .ch,
+code .sc {
+  color: #4a4a4a;
+}
+
+/* ---- Tables: thin grey rules, light grey header, cells top-aligned --------------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.3em 0 1em;
+  font-size: 9pt;
+  line-height: 1.32;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 1.3mm 2mm;
+  border-top: 0.5pt solid #c4c4c4;
+  border-bottom: 0.5pt solid #c4c4c4;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+th {
+  background: #ececec;
+  font-weight: 600;
+  color: #111;
+}
+
+td code,
+th code {
+  font-size: 0.92em;
+}
+
+/* Links whose text is a URL (marked by the script) may break anywhere, so a long
+   URL never widens a table column or runs into the margin. Words, names and code
+   identifiers only break when nothing else fits. */
+a.url {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Figures: centred, within the margins, caption in small grey ----------------- */
+
+img {
+  max-width: 100%;
+}
+
+figure {
+  margin: 0.6em 0 1em;
+  text-align: center;
+  break-inside: avoid;
+}
+
+figure img {
+  display: block;
+  margin: 0 auto;
+  height: auto;
+}
+
+figcaption {
+  margin-top: 0.45em;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  color: #6b6b6b;
+  text-align: center;
+}
+
+figcaption strong {
+  color: #4a4a4a;
+}
+
+/* ---- Footnotes -------------------------------------------------------------------- */
+
+.footnotes {
+  font-size: 9pt;
+  color: #444;
+}
