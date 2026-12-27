@@ -82,7 +82,7 @@ def department(request):
     program = getattr(request, "active_program", None)
     if not program:
         program = head_program_or_404(request.user)
-    if not is_head(request.user, program):
+    if not request.user.is_superuser and not is_head(request.user, program):
         raise Http404
     form = DashboardFilterForm(request.GET, program=program)
     filters = form.filters()
