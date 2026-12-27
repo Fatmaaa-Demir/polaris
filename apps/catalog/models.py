@@ -39,6 +39,8 @@ class ProgramOutcome(models.Model):
     number = models.PositiveSmallIntegerField()  # 1..11
     short_name = models.CharField(max_length=80)
     description = models.TextField()
+    short_name_tr = models.CharField(max_length=80, blank=True)
+    description_tr = models.TextField(blank=True)
 
     class Meta:
         ordering = ["number"]

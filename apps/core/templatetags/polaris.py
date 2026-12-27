@@ -69,3 +69,17 @@ def query_transform(context, **changes):
 def get_item(mapping, key):
     """{{ some_dict|get_item:key }}. Returns None for a missing key."""
     return mapping.get(key) if mapping is not None else None
+
+
+@register.filter
+def po_short(po):
+    if get_language().startswith("tr") and getattr(po, "short_name_tr", ""):
+        return po.short_name_tr
+    return po.short_name
+
+
+@register.filter
+def po_description(po):
+    if get_language().startswith("tr") and getattr(po, "description_tr", ""):
+        return po.description_tr
+    return po.description
