@@ -7,6 +7,7 @@ lives in exactly one place."""
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
+from django.utils.translation import get_language
 
 from apps.scoring.engine import display
 
@@ -27,7 +28,8 @@ def _to_decimal(value):
 @register.filter
 def score(value):
     """86 → "86.0", Decimal("84.95") → "85.0", None → "—"."""
-    return display(_to_decimal(value))
+    formatted = display(_to_decimal(value))
+    return formatted.replace(".", ",") if get_language().startswith("tr") else formatted
 
 
 @register.filter
@@ -46,7 +48,7 @@ def weight(value):
     if value is None:
         return ""
     text = format(value.normalize(), "f")
-    return text
+    return text.replace(".", ",") if get_language().startswith("tr") else text
 
 
 @register.simple_tag(takes_context=True)

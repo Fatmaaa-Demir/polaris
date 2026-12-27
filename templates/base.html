@@ -1,5 +1,5 @@
-{% load static %}<!doctype html>
-<html lang="en" data-bs-theme="light">
+{% load i18n static %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,10 +36,28 @@
         <button type="button" class="pl-iconbtn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#pl-sidebar"
                 aria-controls="pl-sidebar" aria-label="Open navigation"><i class="bi bi-list" aria-hidden="true"></i></button>
         <div class="pl-appbar__crumbs">{% block breadcrumbs %}{% if offering and tabs %}{% include "includes/offering_crumbs.html" %}{% endif %}{% endblock %}</div>
-        <div class="pl-appbar__actions">{% if assistant_enabled %}{% include "assistant/launcher.html" %}{% endif %}</div>
+        <div class="pl-appbar__actions">
+          {% if available_programs|length > 1 %}
+          <form action="{% url 'switch_program' %}" method="post" class="d-flex">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label class="visually-hidden" for="program-switch">{% translate "Program" %}</label>
+            <select id="program-switch" name="program" class="form-select form-select-sm" onchange="this.form.submit()">
+              {% for p in available_programs %}
+                <option value="{{ p.pk }}" {% if p.pk == active_program.pk %}selected{% endif %}>{{ p.code }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          {% endif %}
+          {% include "includes/language_switcher.html" %}
+          {% if assistant_enabled %}{% include "assistant/launcher.html" %}{% endif %}
+        </div>
       </header>
   {% endif %}
             <main id="main" class="pl-content{% if not user.is_authenticated %} pl-content--bare{% endif %}" tabindex="-1">
+        {% if not user.is_authenticated %}
+          <div class="d-flex justify-content-end mb-3">{% include "includes/language_switcher.html" %}</div>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
   {% if user.is_authenticated %}
