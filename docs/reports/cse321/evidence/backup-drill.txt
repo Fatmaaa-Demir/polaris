@@ -1,0 +1,30 @@
+Backup and restore drill, 27 December 2026
+
+1. Dump, inside the Railway Postgres container (PostgreSQL 18.7):
+   pg_dump -h localhost -U $PGUSER -d $PGDATABASE -Fc --no-owner --no-privileges | base64 -w0
+   streamed over 'railway ssh', decoded locally. Dump + transfer: 2 s.
+   Archive: 211968 bytes, custom format, gzip.
+   ; Archive created at 2026-12-27 20:06:16 +03
+   ;     dbname: railway
+   ;     TOC Entries: 336
+   ;     Compression: gzip
+   ;     Dump Version: 1.16-0
+   ;     Format: CUSTOM
+   ;     Integer: 4 bytes
+   ;     Offset: 8 bytes
+   ;     Dumped from database version: 18.7 (Debian 18.7-1.pgdg13+5)
+   ;     Dumped by pg_dump version: 18.7 (Debian 18.7-1.pgdg13+5)
+   ;
+   TABLE DATA entries: 35
+
+2. Restore into a new, empty database (local PostgreSQL 17.12):
+   pg_restore -d polaris_drill --no-owner --no-privileges --exit-on-error <archive>
+   exit code 0, 0.48 s, no errors or warnings.
+
+3. Row counts: see row-counts-production-vs-restored.tsv. All 35 tables equal, 7,993 rows.
+
+4. rebuild_scores --check
+   on the restored copy:  0 mismatches
+   on production (railway ssh 'python manage.py rebuild_scores --check'):  0 mismatches
+
+Production database size (pg_database_size): 14595775 bytes (14.6 MB).
