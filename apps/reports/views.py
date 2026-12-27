@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.decorators import require_offering_access, require_role
 from apps.accounts.models import User
-from apps.accounts.permissions import can_view_student, head_program_or_404
+from apps.accounts.permissions import can_view_student, head_program_or_404, is_head
 from apps.catalog.models import ProgramOutcome, Term
 from apps.catalog.selectors import default_report_term
 from apps.core import audit
@@ -79,7 +79,11 @@ def _selected_terms(request, program):
 @login_required
 @require_role("head")
 def department(request):
-    program = head_program_or_404(request.user)
+    program = getattr(request, "active_program", None)
+    if not program:
+        program = head_program_or_404(request.user)
+    if not is_head(request.user, program):
+        raise Http404
     form = DashboardFilterForm(request.GET, program=program)
     filters = form.filters()
     ctx = selectors.department_context(
