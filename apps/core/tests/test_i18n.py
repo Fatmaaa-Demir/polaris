@@ -35,3 +35,28 @@ def test_turkish_po_text_falls_back_until_official_translation_is_loaded():
     with translation.override("tr"):
         assert po_short(po) == "Teamwork"
         assert po_description(po) == "Work effectively in teams."
+
+
+@pytest.fixture
+def reset_language():
+    yield
+    translation.activate("en")
+
+
+def test_browser_language_alone_keeps_english(client, reset_language):
+    response = client.get("/login/", HTTP_ACCEPT_LANGUAGE="tr")
+    assert response.wsgi_request.LANGUAGE_CODE == "en"
+    assert "Log in to POlaris" in response.content.decode()
+
+
+def test_language_picked_in_switcher_turns_on_turkish(client, reset_language):
+    client.cookies["django_language"] = "tr"
+    response = client.get("/login/", HTTP_ACCEPT_LANGUAGE="en")
+    assert response.wsgi_request.LANGUAGE_CODE == "tr"
+    assert "Log in to POlaris" not in response.content.decode()
+
+
+def test_unsupported_language_cookie_falls_back_to_english(client, reset_language):
+    client.cookies["django_language"] = "de"
+    response = client.get("/login/", HTTP_ACCEPT_LANGUAGE="tr")
+    assert response.wsgi_request.LANGUAGE_CODE == "en"
