@@ -70,7 +70,7 @@ PANDOC_FROM = "gfm+implicit_figures-yaml_metadata_block"
 
 # Page geometry. Keep in sync with the @page margins in print.css.
 TEXT_WIDTH_MM = 210 - 2 * 20  # must match the left/right @page margins in print.css
-MAX_FIGURE_HEIGHT_MM = 120  # under half the text block, so a figure never fills a page
+MAX_FIGURE_HEIGHT_MM = 205  # tall diagrams (class, ER) may take most of a page so their text stays legible
 SMALL_IMAGE_PX = 600  # narrower than this: print at natural size (96 px/in), don't blow up
 PX_TO_MM = 25.4 / 96
 DENSE_PX_PER_MM = 20  # ~500 dpi on paper: fine text in the image is likely unreadable
