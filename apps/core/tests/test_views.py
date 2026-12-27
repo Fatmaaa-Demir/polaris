@@ -74,7 +74,7 @@ def test_403_page_uses_the_layout_and_shows_the_reason(rf):
 
 def test_sentry_check_hidden_from_normal_user(client, user):
     client.force_login(user)
-    assert client.get("/ops/sentry-check/").status_code == 302
+    assert client.get("/ops/sentry-check/").status_code == 404
 
 
 def test_sentry_check_raises_for_superuser(client, django_user_model):
