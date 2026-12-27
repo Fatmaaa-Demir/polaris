@@ -6,11 +6,12 @@ from __future__ import annotations
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
-from apps.accounts.models import ProgramMembership
+from apps.accounts.models import ProgramMembership, User
 from apps.catalog.models import (
     Course,
     CourseOffering,
     Enrollment,
+    OfferingAssistant,
     Program,
     ProgramOutcome,
     ProgramOutcomeSet,
@@ -189,6 +190,34 @@ def update_offering(user, offering: CourseOffering, *, section: str | None = Non
         after=_offering_snapshot(offering),
     )
     return offering
+
+
+@transaction.atomic
+def add_assistant(user, offering: CourseOffering, email: str) -> OfferingAssistant:
+    ensure_term_open(offering)
+    assistant = User.objects.filter(email__iexact=(email or "").strip()).first()
+    if assistant is None:
+        raise ValidationError("No POlaris account uses that email. Ask the admin to create one first.")
+    if Enrollment.objects.filter(offering=offering, student=assistant, status=Enrollment.Status.ENROLLED).exists():
+        raise ValidationError(f"{assistant.get_full_name()} is enrolled in this course and can't be its assistant.")
+    if offering.instructors.filter(pk=assistant.pk).exists():
+        raise ValidationError(f"{assistant.get_full_name()} already teaches this course.")
+    row, created = OfferingAssistant.objects.get_or_create(
+        offering=offering,
+        user=assistant,
+        defaults={"added_by": user},
+    )
+    if created:
+        audit.record(user, "offering.assistant_add", row, offering=offering, after={"user": assistant.email})
+    return row
+
+
+@transaction.atomic
+def remove_assistant(user, row: OfferingAssistant) -> None:
+    row = OfferingAssistant.objects.select_for_update().select_related("offering", "user").get(pk=row.pk)
+    ensure_term_open(row.offering)
+    audit.record(user, "offering.assistant_remove", row, offering=row.offering, before={"user": row.user.email})
+    row.delete()
 
 
 # ---------- enrollments ----------

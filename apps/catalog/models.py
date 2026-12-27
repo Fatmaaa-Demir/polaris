@@ -107,6 +107,19 @@ class CourseOffering(models.Model):
         return f"{self.course.code} · {self.term.name}{suffix}"
 
 
+class OfferingAssistant(models.Model):
+    offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name="assistants")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="assisting")
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["offering", "user"], name="uniq_assistant")]
+
+    def __str__(self):
+        return f"{self.user} assisting {self.offering}"
+
+
 class Enrollment(models.Model):
     class Status(models.TextChoices):
         ENROLLED = "enrolled", "Enrolled"
