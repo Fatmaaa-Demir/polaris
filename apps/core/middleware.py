@@ -1,3 +1,6 @@
+from django.conf import settings
+from django.middleware.locale import LocaleMiddleware
+from django.utils import translation
 from django.utils.functional import SimpleLazyObject
 
 from apps.accounts.permissions import ordered_roles
@@ -30,3 +33,21 @@ class ActiveRoleMiddleware:
             request.available_roles = roles
         request.active_program = SimpleLazyObject(lambda: active_program(request))
         return self.get_response(request)
+
+
+class ChosenLanguageMiddleware(LocaleMiddleware):
+    """English unless the user picked a language in the switcher.
+
+    Django's LocaleMiddleware also follows the browser's Accept-Language header. Only a few
+    pages are translated so far, so a Turkish browser would get a mix of both languages.
+    Here the cookie set by the language switcher is the only thing that turns Turkish on.
+    """
+
+    def process_request(self, request):
+        chosen = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        try:
+            language = translation.get_supported_language_variant(chosen or settings.LANGUAGE_CODE)
+        except LookupError:
+            language = translation.get_supported_language_variant(settings.LANGUAGE_CODE)
+        translation.activate(language)
+        request.LANGUAGE_CODE = translation.get_language()
