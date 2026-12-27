@@ -29,6 +29,25 @@ DAILY_UPLOAD_LIMIT = 10
 EXTENSIONS = {PDF: ".pdf", DOCX: ".docx", PNG: ".png", JPEG: ".jpg", WEBP: ".webp"}
 
 
+def create_obs_job(user, offering, url: str) -> IngestionJob:
+    from .obs import validate_obs_url
+
+    ensure_term_open(offering)
+    clean = validate_obs_url(url)
+    with transaction.atomic():
+        job = IngestionJob.objects.create(
+            offering=offering,
+            kind=IngestionJob.Kind.SYLLABUS,
+            source_url=clean,
+            original_filename="obs-page.txt",
+            created_by=user,
+        )
+        from .tasks import run_obs_import
+
+        transaction.on_commit(lambda: run_obs_import.delay(job.pk))
+    return job
+
+
 def create_syllabus_job(user, offering, uploaded_file, *, media_type: str) -> IngestionJob:
     """Store the file under a random name, create a PENDING job, and queue the extraction
     once the job row is committed (never before: the worker would find no row)."""
