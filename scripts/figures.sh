@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 WORK="$HOME/Library/Containers/com.microsoft.Powerpoint/Data/Documents/polaris-figs"  # PowerPoint can write here
 mkdir -p "$WORK"
 uv run --no-project --with python-pptx python docs/diagrams/source/build_figures.py "$WORK"
-for f in chain velocity classes; do
+for f in chain velocity architecture classes; do
   osascript -e "tell application \"Microsoft PowerPoint\"" \
             -e "open POSIX file \"$WORK/$f.pptx\"" \
             -e "set p to active presentation" \
@@ -16,6 +16,6 @@ for f in chain velocity classes; do
   pdftoppm -r 300 -png -singlefile "$WORK/$f.pdf" "$WORK/$f"
   cp "$WORK/$f.pptx" docs/diagrams/source/
 done
-cp "$WORK"/{chain,classes}.png docs/diagrams/
+cp "$WORK"/{chain,architecture,classes}.png docs/diagrams/
 cp "$WORK/velocity.png" docs/process/velocity.png
 echo "Figures written to docs/diagrams and docs/process"

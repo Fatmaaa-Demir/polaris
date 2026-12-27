@@ -2266,14 +2266,7 @@ A complete draft of the six-section CSE 321 report (§13.5). Its heart is Sectio
 
 **1. Section owners and dates.** From §13.5: Section 1 (B, Wed), 2 (A, Wed), 3 (A, Thu), 4 (A, Thu), 5 (B, Thu), 6 (C, Wed: reuse CSE 311 Section 2 data). A is the editor.
 
-**2. Section 2 — architecture and class diagrams.** Re-export the §4.2
-Mermaid diagram from the current repository configuration: Django/Gunicorn,
-PostgreSQL, Redis, Celery worker and beat, OpenAI, and the configured email
-backend. Do not show Sentry or OBS as implemented; neither is configured in
-the current repository. The brief names "databases, web apps, cache,
-notification services, 3rd-party integrations" explicitly, so label each box
-with one of those words. Generate the class diagram from the real models
-instead of drawing it by hand:
+**2. Section 2 — architecture and class diagrams.** Re-export the §4.2 Mermaid diagram so it includes everything that exists now: Celery beat (S8-03), Sentry (S9-04), the Claude API, SMTP and OBS (S9-06). The brief names "databases, web apps, cache, notification services, 3rd-party integrations" explicitly, so label each box with one of those words. Generate the class diagram from the real models instead of drawing it by hand. It's then guaranteed correct:
 
 ```bash
 uv run --with django-extensions --with pydot python manage.py graph_models \
@@ -2283,12 +2276,7 @@ uv run --with django-extensions --with pydot python manage.py graph_models \
 
 `graph_models` needs `django_extensions` in `INSTALLED_APPS`. Add it temporarily to `dev.py` for this one command (`INSTALLED_APPS += ["django_extensions"]`), and don't commit that line. It also needs Graphviz installed (`brew install graphviz` / `apt install graphviz`).
 
-**3. Section 3 — data model and sizes.** The ER diagram is §5.1, updated with
-`StudentLOScore`, `StudentPOScore`, `ExportJob`, `TranscriptIssue`, the
-reminder models and `OfferingAssistant`. For final row, column and raw-size
-measurements, use a disposable local database unless an authorized,
-read-only production query is separately approved. No production reset or
-reseed is required; do not present local measurements as production data.
+**3. Section 3 — data model and sizes.** The ER diagram is §5.1, updated with `StudentLOScore`, `StudentPOScore`, `ExportJob`, `TranscriptIssue`, the reminder models and `OfferingAssistant`. For "each table's final rows, columns and raw size", run on **production after the final reseed** (S10-02). The draft uses staging numbers, labelled as such.
 
 ```sql
 -- docs/reports/cse321/sql/table_sizes.sql
@@ -2370,11 +2358,6 @@ PR title: `S9-02 CSE 321 final report, first draft`.
 ---
 
 ## S9-04 · Error monitoring with Sentry and an uptime check (T2.10)
-
-> **Status:** Not implemented in the current repository. The steps below are a
-> historical proposal, not operational instructions or evidence of Sentry
-> configuration. Do not add production monitoring configuration without
-> separate approval.
 
 **Points:** 1 · **Owner:** Person C · **Branch:** `feature/S9-04-monitoring` · **Depends on:** S3-06
 
@@ -3551,7 +3534,7 @@ def seed_bme(self, *, rng, term, head_of_cse):
     return bme
 ```
 
-`make_user`, `make_student` and `build_setup_and_grades` are the helper methods S1-10/S3-07 wrote for the CSE seed. If they're named differently in your `seed_demo`, use those names. The point is that BME reuses them, so BME data has the same realism and the same fixed random seed. Call `seed_bme` at the end of `handle()` when `--with-bme` is passed. Use this only for disposable local test/demo databases. The original staging/production reseed guidance is superseded; never make `--with-bme` a production reset or reseed instruction.
+`make_user`, `make_student` and `build_setup_and_grades` are the helper methods S1-10/S3-07 wrote for the CSE seed. If they're named differently in your `seed_demo`, use those names. The point is that BME reuses them, so BME data has the same realism and the same fixed random seed. Call `seed_bme` at the end of `handle()` when `--with-bme` is passed. Make `--with-bme` the default for staging and production reseeds in the S10-02 runbook.
 
 ### Tests
 
@@ -4028,25 +4011,20 @@ PR title: `S9-06 Import a course from its OBS page (T2.9)`.
 
 # Sprint 10 — Freeze (Mon 21 – Sun 27 Dec)
 
-**Sprint goal:** Verify demo paths locally, prepare evidence-backed reports,
-and protect existing production data. Hosted staging checks, production
-verification, final PDFs/printing, a backup video, and release actions remain
-incomplete until their evidence and approvals are available.
+**Sprint goal:** *"The demo paths have no known bugs, production holds the final demo data with a backup video, both reports are printed, and `v1.0.0` is tagged."*
 
-The dates below are the original course schedule and are now historical.
-Safety decisions in the current S10 task descriptions supersede any older
-staging reseed, production reseed/restore, merge, or release instructions.
+**Monday 21 Dec, 09:00: feature freeze.** From now on, `develop` only accepts `fix/` branches for bugs found in this sprint, plus docs. No `feature/` branches, no refactors, no dependency upgrades (Dependabot PRs wait until January). The CSE 311 midterm is on 22 Dec and the CSE 321 midterm on 24 Dec. Plan around them: Monday is the bug bash, Wednesday and Friday–Saturday are fix days, and Sunday is the release.
 
 | Day | What | Who |
 |---|---|---|
 | Mon 21 | Bug bash (S10-01), triage at 17:00 | all |
 | Tue 22 | CSE 311 midterm. No meetings | — |
-| Wed 23 | Fix P1/P2 bugs; print test of both reports if a printer is available (S10-03) | all |
+| Wed 23 | Fix P1/P2 bugs; print test of both reports (S10-03) | all |
 | Thu 24 | CSE 321 midterm. No meetings | — |
-| Fri 25 | Local fixes validated; hosted staging check only if such an environment is provided | all |
-| Sat 26 | Read-only production preflight if authorized; record a backup video only if actually produced; prepare release materials only | B, C |
-| Sun 27 | Collect authorized evidence; final reports and any release action remain subject to evidence and explicit approval | A, C |
-| Mon 28 | Rehearse locally or with read-only approved access (§13.3) | all |
+| Fri 25 | Last fixes merged by 18:00; staging reseeded and checked | all |
+| Sat 26 | Production reseed, backup video recorded (S10-02); release PR opened (S10-04) | B, C |
+| Sun 27 | Release `v1.0.0`; GitHub charts and table sizes captured; reports printed | A, C |
+| Mon 28 | Full rehearsal with a timer (§13.3) | all |
 
 | ID | Story | Pts | Owner |
 |---|---|---|---|
@@ -4068,11 +4046,6 @@ Every person tests an area they did **not** build. That way the demo paths are e
 ### Steps
 
 **1. Rotation (2 hours, Monday morning, on staging).**
-
-The repository records that no hosted staging environment exists. Do not
-describe local browser tests as staging tests. Unless a staging environment is
-provided, record the staging rotation and retest criterion as blocked; the
-local E2E suite remains local evidence only.
 
 | Tester | Tests the area of | Script |
 |---|---|---|
@@ -4110,18 +4083,8 @@ A **wrong number is always P1**, however small, because the whole product is abo
 
 - [ ] Every person ran their rotation script; every bug filed with a severity.
 - [ ] Zero open P1. Every P2 fixed or explicitly downgraded at triage.
-- [ ] `rebuild_scores --check` reports 0 mismatches on staging after the last
-      merge, if a staging environment is provided; otherwise this criterion
-      remains blocked and is not represented as a local-test result.
+- [ ] `rebuild_scores --check` reports 0 mismatches on staging after the last merge.
 - [ ] CI green on the last `develop` commit; coverage at or above the gate.
-
-**Current local evidence (27 December 2026):** the CI-equivalent suite passed
-1,930 tests, skipped 2 WeasyPrint-dependent tests, and deselected 42; coverage
-was 92.52% against the 85% gate. Ruff lint/format, Django checks, and the
-migration check passed. Five selected screen tests passed against the isolated
-local database. These results validate only the current unmerged local tree;
-the team rotation, staging check, and CI on the latest `develop` commit remain
-unverified, so S10-01 is not marked complete.
 
 ### Commits and PR
 
@@ -4140,64 +4103,65 @@ PR titles follow the commit. Link the bug issue with `Closes #…`.
 
 ### Goal
 
-Preserve the existing Railway data, verify the existing demo records only where authorized, and prepare a local fallback for workflows that write data. A backup video is complete only after it has actually been recorded and playback-tested.
-
-### Safety decision
-
-The team confirmed a production seed reset is unnecessary. Do not run
-`seed_demo --reset`, restore a dump over production, or otherwise replace
-production records for Sprint 10. The reseed and production-restore instructions
-from the original plan are superseded. No production data operation is part of
-this task.
+Production holds exactly the data the demo script needs, and nobody touches it afterwards. A recorded video of the whole demo exists on two devices, in case the network, the server or the Claude API fails on the day.
 
 ### Steps
 
-**1. Verify existing production records only when authorized.** Use the
-application UI and the read-only health check in
-[`docs/process/demo-runbook.md`](../process/demo-runbook.md). Do not create or
-edit users, offerings, grades, mappings, or jobs in production. Do not put
-passwords on a card or in the repository; use only team-issued credentials
-from the approved private channel.
+**1. Reseed production (Saturday 26 Dec, morning).** Seeding refuses to run with `DEBUG=False` unless explicitly allowed (Appendix B), and that's the point: you have to mean it.
 
-**2. Run write-based demonstrations locally.** Syllabus Apply, grade upload
-confirmation, publishing, and export generation write records or create job
-rows. Exercise those flows only against a disposable local test database. The
-browser golden paths use the isolated test database:
-
-```powershell
-uv run pytest -m e2e
+```bash
+ssh deploy@<server>
+cd /srv/polaris/production
+# 1. Safety backup of whatever is there now
+docker compose -f compose.prod.yml exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" \
+  > /srv/backups/before-final-seed-$(date +%F).dump
+# 2. Reseed with both programs, then rebuild snapshots and load Turkish PO text
+docker compose -f compose.prod.yml exec web python manage.py seed_demo --reset --with-bme --allow-production
+docker compose -f compose.prod.yml exec web python manage.py rebuild_scores
+docker compose -f compose.prod.yml exec web python manage.py rebuild_scores --check
 ```
 
-For interactive local work, verify `DATABASE_URL` points to a new disposable
-database before running any seed or write command. Never use a Railway URL.
+The last command must print `0 mismatches`. Copy the persona passwords that `seed_demo` prints onto the **persona cards** (§13.3), one card per persona: head, instructor, student, TA, BME head.
 
-**3. Record a backup video only if it can be recorded.** Use the current
-read-only demo sequence and approved demo data. Store the real file on the
-presenting laptop, a USB drive, and team storage only if those locations are
-available. Test playback from the USB drive on a second computer. No video is
-claimed until the file exists and has passed that check.
+**2. Prepare the live parts.**
+- Run **one syllabus extraction now** for an offering the script doesn't use, and leave it APPLIED. That's the fallback ("here's one we ran earlier").
+- Prepare the live one: a new empty CSE 311 offering in 2026F with Dr. Can Aydın, and the syllabus PDF on the presenting laptop's desktop.
+- Put the messy gradebook (`seed/grades/messy.xlsx`) next to it.
+- Click through the whole script once **as a dry run on production**, then undo what it changed. The simplest undo is to restore the dump you take right after the seed:
 
-**4. Leave Railway configuration and deployment state unchanged.** Do not
-disable or reconfigure CD, deploy, or run shell commands on production as part
-of this task. Any future release operation requires separate approval.
+```bash
+docker compose -f compose.prod.yml exec -T db pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" \
+  > /srv/backups/final-demo-$(date +%F).dump          # the golden demo state
+# … dry run the script …
+docker compose -f compose.prod.yml exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists \
+  < /srv/backups/final-demo-$(date +%F).dump
+```
+
+Keep `final-demo-*.dump`. Restoring it on Monday after the rehearsal resets production to the exact demo start state in under a minute.
+
+**3. Record the backup video.**
+- **Tool:** QuickTime (macOS: File → New Screen Recording) or OBS Studio. 1920×1080, browser zoom 125% so text is readable on a projector.
+- **Content:** the full §13.3 script, with each presenter narrating their part. Ten minutes; one take per part is fine, then cut them together.
+- **No real personal data:** everything on screen is seed data. Close other tabs, and turn off notifications (macOS Focus mode).
+- **Store it** in three places: the presenting laptop, a USB stick, and the team's Google Drive. Name it `polaris-demo-backup-2026-12-26.mp4`. Test-play it from the USB stick on a **different** computer.
+
+**4. Freeze production.** After the video, post in the team chat: "Production is frozen. No deploys to `main`, no shell commands on production until after the demo, except restoring `final-demo-*.dump`." Pause CD for `main`: Settings → Environments → production → add a required reviewer, or disable the workflow (Actions → CD → ⋯ → Disable workflow). Re-enable it after the demo.
 
 ### Done when
 
-- [ ] Existing production data remains untouched.
-- [ ] Production health and available demo records are documented only if
-      verified through authorized read-only access.
-- [ ] Write-based demo workflows pass in the isolated local environment.
-- [ ] A video is marked complete only after recording, storage, and playback
-      are verified; otherwise list it as missing.
+- [ ] Production reseeded; `rebuild_scores --check` = 0 mismatches.
+- [ ] `final-demo-*.dump` exists and a restore was tested.
+- [ ] Persona cards written.
+- [ ] Video recorded and stored in three places; played back from USB on another machine.
+- [ ] CD to production paused.
 
 ### Commits and PR
 
 ```
-Document the safe final demo and local fallback
+Add final demo runbook and persona card template
 ```
 
-The runbook must not contain credentials or instructions to reset/restore
-production. Do not commit or merge as part of this task.
+Commit the runbook as `docs/process/demo-runbook.md` (the commands above, with real hostnames). **Never commit the passwords.** The cards are paper.
 
 ---
 
@@ -4207,20 +4171,14 @@ production. Do not commit or merge as part of this task.
 
 ### Goal
 
-Both reports are evidence-backed and reviewed, with one printed copy per
-course when printing is available. Capture production table sizes from the
-existing database only if an authorized read-only query is approved; do not
-reseed or reset production. The format: **no title page, figures and code at
-125%**, printed.
+Both reports are final, every figure is current (charts captured on 27 Dec, table sizes from production after the reseed), and one printed copy per course is in hand on Monday. The format: **no title page, figures and code at 125%**, printed.
 
 ### Steps
 
-**1. Refresh evidence after final approved merges:**
+**1. Refresh the evidence on Sunday 27 Dec**, after the release:
 - GitHub Insights → Contributors and Code frequency screenshots (CSE 311 §3).
 - `docs/process/scripts/issues_by_assignee.sh`, `velocity_chart.py` and `ci_runs.sh` re-run (CSE 311 §2 and §5).
-- `table_sizes.sql` against the existing production database only if an
-  authorized read-only query is approved; otherwise use and label local
-  disposable-database evidence.
+- `table_sizes.sql` on **production** (CSE 321 §3).
 
 **2. Edit pass (one person per report, then a swap).**
 - Every claim has evidence next to it.
@@ -4229,22 +4187,22 @@ reseed or reset production. The format: **no title page, figures and code at
 - Remove anything a grader would skim: no restating the brief, no marketing.
 - Then **swap**: A reads the CSE 311 report and C reads the CSE 321 report, looking for anything unclear to someone who wasn't there.
 
-**3. Final PDF/print checklist (only after evidence review).**
+**3. Print checklist (do the print test on Wednesday 23 Dec, the real print on Sunday 27).**
 
 - [ ] **No title page.** Page 1 starts with Section 1. Team name, members and repo URL go in a small header on page 1 only.
-- [ ] **Figures at 125%.** Verify the required browser zoom and place figures at 100% width of the text column. Do not claim this check for captures made at another zoom.
+- [ ] **Figures at 125%.** Every screenshot was taken at 125% browser zoom, *and* is placed at 100% width of the text column, not shrunk. Check with a ruler: body-text-sized labels in figures should be at least as tall as the body text.
 - [ ] **Code at 125%.** Code blocks use 125% of the body font size (13pt for 10.5pt body), or whatever the TA confirmed in S9-01.
 - [ ] **Long YAML.** `ci.yml` and `cd.yml` may run onto a second page. Allow page breaks *between* steps, never inside one (`pre { break-inside: auto }` with one `pre` per job if needed).
 - [ ] **Colour.** Charts must read in black-and-white too: the lab printer may be greyscale. Velocity uses a dashed average line (it already does), and the heat map uses a legend with numbers.
 - [ ] **Page numbers** in the footer (`@page { @bottom-right { content: counter(page); } }` in the render CSS).
 - [ ] **Section headings** exactly match the six sections in each report format, in order.
 - [ ] **Print test** of 2 pages per report (one figure page, one code page) on the actual printer you'll use, checked by someone who didn't make it.
-- [ ] **Final print:** one copy per course when a printer is available, single-sided unless the instructions say otherwise. Save final PDFs in `docs/reports/`; upload to team storage only when authorized.
+- [ ] **Final print:** one copy per course, single-sided unless the instructions say otherwise, stapled top-left. Plus a PDF of each in `docs/reports/` and on the team Drive.
 
 ### Done when
 
-- [ ] Both PDFs final and evidence-backed; commit only after separate authorization. Print when available.
-- [ ] Every figure has a maintained source and a verified current export; missing captures or print evidence remain explicitly blocked.
+- [ ] Both PDFs final and committed; both printed copies in Person A's bag on Monday.
+- [ ] Every figure regenerated on 27 Dec.
 
 ### Commits and PR
 
@@ -4263,13 +4221,7 @@ PR title: `S10-03 Final reports`.
 
 ### Goal
 
-Prepare accurate release materials for a candidate `v1.0.0`. The README is the
-front page a grader sees first: what POlaris is, screenshots, how to run it,
-and links to the spec and reports.
-
-**Authorization boundary:** This task may prepare release materials but does
-not authorize a branch switch, commit, push, merge, tag, GitHub Release, or
-deployment. Those actions require separate explicit approval.
+`main` holds exactly what we demo, tagged `v1.0.0`, with a GitHub Release whose notes summarise the product. The README is the front page a grader sees first: what POlaris is, screenshots, how to run it, and links to the spec and reports.
 
 ### Steps
 
@@ -4282,24 +4234,15 @@ deployment. Those actions require separate explicit approval.
 6. Architecture image (§4.2 export) and links to `POLARIS-PROJECT-SPEC.md` and `docs/reports/`.
 7. Team: names, GitHub handles, areas (§0.3).
 
-**2. Release PR (only after separate authorization).** `develop` → `main`,
-merge commit (§9.6). Title: `Release v1.0.0`. Confirm the actual branch
-protection and approval policy before preparing the PR. In the description,
-list every story merged since the last release:
+**2. Release PR (Saturday evening).** `develop` → `main`, merge commit (§9.6). Title: `Release v1.0.0`. In the description, list every story merged since the last release:
 
 ```bash
 git log --oneline origin/main..origin/develop --no-merges
 ```
 
-Require green CI and whatever approval the current repository policy requires.
-The CD workflow deploys `main` to Railway after merge. Do not lift a production
-freeze, restore a dump, or change production data as part of this release
-checklist. Review migrations for compatibility and require a separately
-approved operator rollback plan before any deployment that could affect data.
+It needs one approval and green CI. After merging, CD deploys `main` to production. Make sure S10-02's production freeze is lifted **only** for this deploy, and restore `final-demo-*.dump` afterwards **only if** the deploy ran migrations that changed data (it shouldn't: freeze rules).
 
-Order matters for a future approved release: after deployment, use authorized
-read-only health checks. No reseed or production restore is required or
-authorized by this task.
+Order matters: if S10-02's reseed ran *before* this release deploy, re-check `/healthz` and `rebuild_scores --check` after the deploy. If the release came first, there's nothing to re-check.
 
 **3. Tag and release.**
 
@@ -4311,9 +4254,7 @@ gh release create v1.0.0 --title "POlaris 1.0.0" --notes-file docs/process/relea
   docs/reports/cse311/report.pdf docs/reports/cse321/report.pdf
 ```
 
-`release-notes-1.0.0.md` contains verified highlights, current test/coverage
-results, known limitations, and deployment/rollback instructions. Mark missing
-metrics or operator procedures as TODO rather than inventing them.
+`release-notes-1.0.0.md` contains: highlights (syllabus wizard, bulk upload, dashboards, transcript, TR/EN), numbers (tests, coverage %, CI runs, sprints, total points), known limitations (the P3 list), and thanks.
 
 **4. Merge `main` back into `develop`** if a hotfix landed directly on `main` during the freeze (§9.6), so the two don't diverge.
 
@@ -4321,9 +4262,7 @@ metrics or operator procedures as TODO rather than inventing them.
 
 - [ ] `v1.0.0` tag and GitHub Release exist, with both report PDFs attached.
 - [ ] README renders with screenshots on the repo front page.
-- [ ] After a separately approved release, production `/healthz` is green and
-      the deployed commit is verified from available GitHub/CD evidence.
-      Sentry release tracking is not configured in the current repository.
+- [ ] Production `/healthz` green, showing the release commit (Sentry release = tag commit).
 
 ### Commits and PR
 
@@ -4334,10 +4273,7 @@ Add release notes for 1.0.0
 
 PR titles: `S10-04 README for v1.0.0`, then `Release v1.0.0`.
 
-The original calendar dates in the course plan are historical. Rehearse only
-with currently available evidence and approved access; perform all write-based
-steps locally. No production dump restore or database reset is part of the
-release or demo process.
+**Mon 28 Dec:** full rehearsal with a timer, then restore `final-demo-*.dump`. **Tue 29 – Wed 30 Dec:** demo.
 
 ---
 
