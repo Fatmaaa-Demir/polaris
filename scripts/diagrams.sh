@@ -15,4 +15,5 @@ dot -Tpng -Gdpi=200 "$OUT/classes-generated.dot" -o "$OUT/classes-generated.png"
 # ER diagram from its Mermaid source (the other figures are hand-placed: scripts/figures.sh)
 $MMDC -i "$OUT/er.mmd" -o "$OUT/er.svg" -b transparent
 $MMDC -i "$OUT/er.mmd" -o "$OUT/er.png" -b white -s 3
+$MMDC -i "$OUT/architecture.mmd" -o "$OUT/architecture.png" -b white -s 2
 echo "Diagrams written to $OUT/"

@@ -5,13 +5,17 @@ import logging
 import tempfile
 from pathlib import Path
 
+import httpx
 import openai
 from celery import shared_task
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.utils import timezone
 
 from .extraction import ExtractionError, cost_usd, extract_syllabus
 from .files import UnsupportedFile, prepare_document
 from .models import IngestionJob
+from .obs import fetch_obs_page, html_to_text
 from .prompts import PROMPT_VERSION, format_po_list
 from .validation import validate_and_derive
 
@@ -129,5 +133,32 @@ def run_syllabus_extraction(self, job_id: int) -> None:
         return
     except Exception as exc:
         mark_failed(job, UNEXPECTED, detail=repr(exc))
-        raise  # still logged by Celery (and Sentry, T2.10)
+        raise  # still logged by Celery
     save_ready(job, extraction, draft)
+
+
+@shared_task(bind=True, autoretry_for=(httpx.TransportError,), retry_backoff=15, max_retries=3)
+def run_obs_import(self, job_id: int):
+    job = IngestionJob.objects.get(pk=job_id)
+    if job.status != IngestionJob.Status.PENDING:
+        return
+    try:
+        text = html_to_text(fetch_obs_page(job.source_url))
+    except ValidationError as exc:
+        job.status = IngestionJob.Status.FAILED
+        job.error = " ".join(exc.messages)
+        job.save(update_fields=["status", "error", "updated_at"])
+        return
+    except httpx.HTTPStatusError as exc:
+        job.status = IngestionJob.Status.FAILED
+        job.error = f"OBS answered with error {exc.response.status_code}. Check the link or upload the syllabus file."
+        job.save(update_fields=["status", "error", "updated_at"])
+        return
+    if len(text) < 300:
+        job.status = IngestionJob.Status.FAILED
+        job.error = "That OBS page has almost no text. Is it the course detail page?"
+        job.save(update_fields=["status", "error", "updated_at"])
+        return
+    job.file.save(f"obs-{job.pk}.txt", ContentFile(text.encode("utf-8")), save=False)
+    job.save(update_fields=["file", "updated_at"])
+    run_syllabus_extraction.run(job.pk)

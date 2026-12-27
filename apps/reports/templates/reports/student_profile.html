@@ -100,7 +100,7 @@
                   <a class="pl-porow__name" href="{{ detail_url }}"
                      hx-get="{{ detail_url }}" hx-target="#po-drawer-body" hx-swap="innerHTML"
                      data-bs-toggle="offcanvas" data-bs-target="#po-drawer"
-                     title="{{ row.po.description }}">{{ row.po.short_name }}</a>
+                     title="{{ row.po|po_description }}">{{ row.po|po_short }}</a>
                   {% if row.score is None %}
                     <span class="pl-evidence pl-evidence--none">No courses have contributed to this outcome yet</span>
                   {% else %}

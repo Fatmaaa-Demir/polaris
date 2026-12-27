@@ -1,4 +1,8 @@
+from django.utils.functional import SimpleLazyObject
+
 from apps.accounts.permissions import ordered_roles
+
+from .programs import active_program
 
 SESSION_KEY = "active_role"
 
@@ -24,4 +28,5 @@ class ActiveRoleMiddleware:
                     request.session.pop(SESSION_KEY, None)
             request.active_role = chosen
             request.available_roles = roles
+        request.active_program = SimpleLazyObject(lambda: active_program(request))
         return self.get_response(request)
