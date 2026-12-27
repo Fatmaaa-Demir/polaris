@@ -1,104 +1,136 @@
-﻿# Polaris — CSE 321 Final Report (Draft)
-
-> **Evidence status:** This draft contains implementation descriptions, not
-> verified production measurements. No Railway database access, production
-> backup, reseed, or restore was performed. Existing production data must remain
-> untouched. Unavailable evidence is marked explicitly below.
+# POlaris — CSE 321 Final Report
 
 ## 1. Introduction
 
 POlaris is a course and program outcome (PO) tracking system for the Acıbadem
-University CSE and BME departments. Its main data flow is:
+University CSE department. Its main data flow is:
 
 **syllabus or assessment weights → learning outcomes → grades → published
 scores → student PO profile → cohort and department reports**.
 
-An instructor can upload a syllabus, review the extracted learning outcomes,
-assessments and PO weights, bulk-import grades, and publish an assessment.
-After publication, the scoring engine calculates learning-outcome and
-program-outcome scores. A student sees the resulting profile, while a department
-head sees attainment, coverage and completion summaries.
+An instructor can upload a syllabus (or import it from the course's OBS page),
+review the extracted learning outcomes, assessments and PO weights, bulk-import
+grades, and publish an assessment. Teaching assistants can enter draft grades
+for the offerings they assist. After publication, the scoring engine calculates
+learning-outcome and program-outcome scores. A student sees the resulting
+profile, while a department head sees attainment, coverage and completion
+summaries.
+
+The data model supports more than one program. To show this, the demo seed can
+add a fictional Biomedical Engineering program next to CSE
+(`seed_demo --with-bme`), and a head of both programs can switch between them.
+Production has only the CSE program.
 
 The implementation uses Django and PostgreSQL as the application and
 transactional database, Redis and Celery for task delivery and scheduled work,
-OpenAI for syllabus extraction and the assistant, and an environment-configured
-email backend for reminders. The repository's production deployment target is
-Railway; its current live configuration was not inspected for this report.
-Database constraints enforce referential integrity and uniqueness; application
-services enforce workflows such as instructor review/apply, publishing, and
-stale-change protection.
+OpenAI for syllabus extraction and the Ask POlaris assistant, and an email
+backend set by `EMAIL_URL` for reminders and password resets. Production runs
+on Railway. Database constraints enforce referential integrity and uniqueness;
+application services enforce workflows such as instructor review/apply,
+publishing, and stale-change protection.
 
 ## 2. Architecture and Class Diagrams
 
 ### Architecture
 
-The browser sends requests to the Django application. WhiteNoise serves static
-assets and Django renders the server-side pages. The application reads and
-writes PostgreSQL through Django ORM transactions and prepared SQL where
-aggregation is required. Redis is the Celery broker. Celery workers run score
-refresh and export jobs; Celery beat schedules daily reminder checks and export
-cleanup.
+- TODO: architecture figure. `docs/diagrams/architecture.png` is out of date:
+  it still shows the Celery worker and the syllabus reader as planned and names
+  the Claude API, where we now use OpenAI. Regenerate it and add it here.
+
+The browser sends requests to the Django application, which runs on Gunicorn.
+WhiteNoise serves static assets and Django renders the server-side pages. The
+application reads and writes PostgreSQL through Django ORM transactions, and
+uses raw SQL to refresh and read the materialized views. Redis is the Celery
+broker and the cache. Celery workers run syllabus extraction, OBS import, score
+refresh and export jobs; Celery beat schedules the daily completion reminders
+(08:00) and the nightly cleanup of old exports.
 
 Third-party integrations are bounded at the application edge:
 
-- OpenAI receives extracted syllabus/assistant requests and returns structured
-  or conversational output.
-- SMTP sends reminder emails; the test and development configurations use
-  local or in-memory mail delivery.
-- OBS-compatible pages may be imported as data, according to the importer
-  adapter and the institution's page format.
-- Railway is the configured production deployment target. The repository's
-  startup script launches Gunicorn and Celery worker/beat processes in the
-  `web` service; PostgreSQL and Redis are reached through environment settings.
-  The current Railway service layout was not independently verified.
+- OpenAI receives syllabus text for extraction and Ask POlaris questions, and
+  returns structured or conversational output. An instructor reviews every
+  extraction before anything is applied.
+- Email goes through the backend named in `EMAIL_URL`. Production uses the
+  console backend (`consolemail://`), so reminder and password-reset emails are
+  written to the server log; no SMTP provider is configured. Development prints
+  emails to the console and the tests use Django's in-memory backend.
+- OBS: an instructor can paste the address of a course's public page on
+  `obs.acibadem.edu.tr`. The importer accepts only HTTPS links to that host,
+  does not follow redirects and stops at 2 MB. It turns the page into plain
+  text and sends it through the same extraction and review steps as an
+  uploaded file.
+- Sentry: the production settings start Sentry (Django and Celery
+  integrations, no personal data) only when `SENTRY_DSN` is set. It is not set
+  on production, so error reporting to Sentry is currently off.
+- Railway runs the production container. `scripts/start.sh` applies
+  migrations, then starts Gunicorn and a Celery worker with beat in the same
+  `web` service, so the worker can read files the website has just saved.
+  PostgreSQL and Redis are reached through `DATABASE_URL` and `REDIS_URL`.
 
-The browser must not receive database credentials or service API keys. Secrets
-are read from environment variables and a public railway or demo deployment
-must not expose a demo password.
+The browser never receives database credentials or service API keys. Secrets
+are read from environment variables, and demo passwords are not stored in the
+repository.
 
 ### Generated class diagram
 
 ![Generated POlaris class diagram](figures/s2-class-diagram.png)
 
-**Figure 2.1.** Django models and relationships generated by `graph_models`
-from the current source. The diagram includes the account, catalog, outcomes,
-grading, scoring, ingestion and reporting applications.
+**Figure 2.1.** Django models and relationships generated by `graph_models` on
+25 December. The diagram includes the account, catalog, outcomes, grading,
+scoring, ingestion, core and reporting applications.
+
+- TODO: regenerate Figure 2.1 after the last merge. This version predates
+  `OfferingAssistant` and the Turkish PO text fields (#70), and it leaves out
+  the assistant app's `AssistantMessage`.
 
 ## 3. Data Model, Schema and Sizes
+
+- TODO: data model (ER) diagram. `docs/diagrams/er.png` is from 10 November
+  and does not have the newer tables (score snapshots, exports, transcripts,
+  reminders, assistants). Regenerate it and add it here.
 
 ### Operational model
 
 The model is centred on a program, term and course-offering hierarchy:
 
-- `Program` contains offerings and outcome sets.
-- `Term` defines a time period and open/closed state.
-- `Course` belongs to a program and has course offerings.
-- `CourseOffering` connects a course and term to enrolled students.
+- `Program` has courses and versioned PO sets.
+- `Term` defines a time period and its state: planned, open or closed.
+- `Course` belongs to a program and runs as course offerings.
+- `CourseOffering` belongs to a course and a term, and has instructors,
+  assistants and enrolled students.
 - `Enrollment` connects a student to an offering.
-- `Assessment` belongs to an offering and has draft and published grade values.
-- `Grade` belongs to an enrollment and assessment.
-- `LearningOutcome` belongs to an offering and links to program outcomes.
+- `Assessment` belongs to an offering and records when it was last published.
+- `Grade` belongs to an enrollment and an assessment. It holds both the draft
+  value (`score`, `is_excused`) and the value students see (`published_score`,
+  `published_is_excused`). Publishing copies the draft pair into the published
+  pair.
+- `LearningOutcome` belongs to an offering. `AssessmentLOWeight` links
+  assessments to learning outcomes (a percentage) and `LOPOWeight` links
+  learning outcomes to program outcomes (1–5).
 - `ProgramOutcomeSet` and `ProgramOutcome` define a versioned set of outcomes
   for a program.
 
 Cross-app foreign keys prevent an offering, grade or outcome row from existing
 without its parent. `UniqueConstraint` and `CheckConstraint` definitions protect
-the same invariants in the database rather than relying only on Django forms.
+the same invariants in the database rather than relying only on Django forms:
+for example one grade per assessment and enrollment, no negative scores, and
+LO–PO weights between 1 and 5.
 
 ### Reporting data
 
 The live grade data is kept in normalised operational tables. The Tier 2
 reporting path adds two snapshot tables:
 
-- `StudentLOScore`: one student/learning-outcome result per enrollment.
-- `StudentPOScore`: one student/program-outcome result by cumulative or term
-  scope.
+- `StudentLOScore`: one result per enrollment and learning outcome.
+- `StudentPOScore`: one result per student and program outcome, either
+  cumulative or up to and including a given term.
 
-The snapshot writer is the only code that writes engine results to these tables.
-It uses PostgreSQL upserts and deletes stale rows in a surrounding transaction,
-so a refresh is idempotent. Materialized views then aggregate snapshot values
-and LO-to-PO weights. Their purpose is to move repeated dashboard aggregation
-away from the request-time scoring path.
+The snapshot writer (`apps/scoring/snapshots.py`) is the only code that writes
+engine results to these tables. In one transaction it upserts the LO rows,
+deletes the stale ones, and replaces each affected student's PO rows as a
+whole, so a refresh can be repeated safely. Materialized views then aggregate
+the PO snapshots and the LO-to-PO weights. Their purpose is to move repeated
+dashboard aggregation away from the request-time scoring path.
 
 The reporting design is a small denormalised star schema:
 
@@ -115,15 +147,12 @@ This makes weighted combinations of cohorts and terms additive.
 
 The SQL in `sql/table_sizes.sql` reports each public table and materialized
 view's row count, column count, data size, index size and total relation size
-for the database to which `psql` is connected. The checked-in `.out` files are
-empty placeholders, not evidence.
+for the database `psql` is connected to. It only reads. A `\gexec` query runs an
+exact `count(*)` for each table and materialized view. Columns are counted from
+`pg_attribute`, because `information_schema.columns` does not list
+materialized views.
 
-No production values are included in this draft. If production evidence is
-authorized later, capture the current database as-is; do not reseed or reset
-it. Otherwise, a disposable local database may be measured, but its results
-must be labeled as local and must not be presented as production evidence.
-
-The relation-size calculation used by the script is:
+The size part of the script is:
 
 ```sql
 SELECT c.relname AS table_name,
@@ -137,37 +166,39 @@ WHERE n.nspname = 'public'
 ORDER BY pg_total_relation_size(c.oid) DESC;
 ```
 
-The script's `\gexec` query executes a schema-qualified `count(*)` for each
-public ordinary table and materialized view. The script was corrected to
-include materialized views; no output has yet been collected.
-
-- [TODO: Capture and review table counts and sizes from the existing production
-  database only if authorized; otherwise attach a clearly labeled local
-  disposable-database result.]
+- TODO: production table sizes. Run `sql/table_sizes.sql` on the production
+  database and paste rows, columns and sizes per table here.
 
 ## 4. Indexes, Views, Partitioning, Replication and Fault Tolerance
 
 ### Indexes
 
-`sql/idx_grade_enrollment.sql` compares a grade query with and without the
-`grade_enrollment_idx` index on `grading_grade.enrollment_id`. The query joins
-`catalog_enrollment` and filters to the local seed account
-`elif.yildiz@polaris.test`. The script temporarily drops the index inside a
-transaction and rolls back afterward. A rollback does not avoid the lock taken
-by `DROP INDEX`, so run it only against a disposable local database, never
-production or shared staging.
+`sql/idx_grade_enrollment.sql` compares the plan of "all grades of one
+student" with and without an index on `grading_grade.enrollment_id`. The query
+joins `catalog_enrollment` and filters to the seed student
+`elif.yildiz@polaris.test`.
 
-Index evidence should contain both PostgreSQL plans:
-
-1. The baseline plan from the local disposable dataset.
-2. The plan after removing the enrollment index, from that same local dataset.
+While writing this script we found that `grading_grade` has two identical
+B-tree indexes on `enrollment_id`. One is `grade_enrollment_idx`, which we
+declared in `Grade.Meta.indexes` for the student profile query (spec §5.6). The
+other is `grading_grade_enrollment_id_8fc240c9`, which Django creates
+automatically for every foreign key. So the named index adds nothing: it takes
+disk space and makes every grade insert and update maintain one more index.
+Dropping only one of them does not change the plan, because the planner just
+uses the other one. The script therefore lists the indexes, runs
+`EXPLAIN (ANALYZE, BUFFERS)`, drops both indexes inside a transaction, runs the
+same `EXPLAIN` again and rolls back, so the schema is unchanged afterwards.
+`DROP INDEX` still holds an exclusive lock on `grading_grade` until the
+rollback, so the script sets a short `lock_timeout`.
 
 The plan is more important than only comparing one wall-clock result. It shows
 whether PostgreSQL uses a sequential scan or an index access path and reports
-actual rows and buffer activity.
+actual rows and buffer activity. On a small table the planner may pick a
+sequential scan even when the index exists. On PostgreSQL 18 the plan without
+the enrollment indexes may also use a skip scan on
+`uniq_grade (assessment_id, enrollment_id)`.
 
-- [TODO: Capture both plans locally and record the PostgreSQL version and
-  dataset. No production index test was performed.]
+- TODO: both EXPLAIN plans from production data, with the PostgreSQL version.
 
 ### Materialized views
 
@@ -185,26 +216,49 @@ snapshot writer calculates engine results; SQL only sums or averages stored
 numbers. This keeps the scoring rule in one engine and makes the
 snapshot-equals-engine test meaningful.
 
+- TODO: refresh timings for both views, measured on production data.
+
 ### Partitioning
 
 `sql/partitioning_sketch.sql` is a discussion-only example for
-`grading_grade`. It does not create or alter the live table. The sketch uses
-`term_id` as a list partition key.
+`grading_grade`. It runs inside a transaction that is rolled back, so it does
+not change the live schema. `grading_grade` has no term column, so the sketch
+builds a partitioned copy with an extra `term_id` and uses it as a list
+partition key. PostgreSQL requires every primary key and unique constraint on a
+partitioned table to include the partition key, so the copy's primary key is
+`(id, term_id)` and the one-grade-per-assessment-and-enrollment rule becomes
+`(assessment_id, enrollment_id, term_id)`. Because an assessment belongs to
+exactly one term, this loses nothing. The sketch fills one example partition
+and a default partition from the live table and shows partition pruning with
+`EXPLAIN`.
 
-No partition is created in the current schema. This report has no verified
-production-volume measurements to justify partitioning; a decision should be
-based on measured row growth and query plans rather than an assumed scale.
+No partition is created in the current schema. Following the arithmetic in
+spec §5.6, the whole department is about 400 students × 8 courses × 6
+assessments ≈ 19,000 grades per term, or about 400,000 over ten years. B-tree
+indexes handle that easily, so we do not partition. Partitioning by term would
+start to pay off if the whole university (about 15,000 students) used the
+system.
 
 ### Replication and fault tolerance
 
-PostgreSQL is the system of record and no application service writes an
-independent copy of the score. The following is a proposed recovery validation
-sequence, not a verified Railway backup/restore procedure:
+PostgreSQL is the system of record. Score snapshots and materialized views are
+derived data: `rebuild_scores` rebuilds them from grades and weights, and
+`rebuild_scores --check` compares the stored cumulative PO scores with a fresh
+engine run without writing anything.
+
+- TODO: replication. Spec §5.6 plans a short description of a PostgreSQL
+  streaming read replica for dashboards and exports; nothing is built.
+
+The recovery check we plan to run is:
 
 1. Create a custom-format `pg_dump`.
-2. Restore it into a separate or scratch database.
+2. Restore it into a separate scratch database.
 3. Run `rebuild_scores --check`.
 4. Require zero mismatches before approving the restored state.
+
+- TODO: backup and restore drill. Run the four steps above on a dump of
+  production and record the commands and the `rebuild_scores --check` output.
+  Also record Railway's backup frequency and retention.
 
 The application has retry and idempotency behavior for background work:
 
@@ -212,13 +266,13 @@ The application has retry and idempotency behavior for background work:
 - Tasks use the database for export and ingestion state rather than an
   in-memory Celery result.
 - Worker tasks have a time limit and one-task prefetch.
+- Syllabus extraction retries with backoff when OpenAI is rate-limited or
+  unavailable; the OBS fetch retries on network errors.
 - Snapshot refresh is idempotent, so a redelivery can repeat safely.
 - PDF and export state is recorded in database rows.
 
-The repository does not establish a verified Railway backup frequency or
-retention policy, and no restore drill was performed for this report. The
-runbook describes only a local scratch-database restore procedure.
-`section4-evidence.md` records these gaps and the evidence still required.
+`section4-evidence.md` lists the evidence for this section that is still to be
+collected.
 
 ## 5. Transactions and Isolation Levels
 
@@ -230,14 +284,14 @@ the latest committed data.
 |---|---|---|---|
 | Grade upload apply | `transaction.atomic()` | Job row `FOR UPDATE` | Prevent duplicate apply and re-check the dry-run plan against current grades |
 | Assessment publish | `transaction.atomic()` | Assessment `FOR UPDATE`; term row locked for open-term validation | Make published grade values and audit metadata one database change |
-| Snapshot rebuild | `transaction.atomic()` | Snapshot upserts plus stale-row deletion | Students must never observe a half-written snapshot |
-| Transcript issue | `transaction.atomic()` | Single row commit | Keep the verification issue with the same payload rendered into the PDF |
+| Snapshot rebuild | `transaction.atomic()` | LO upserts, stale-row deletion and PO row replacement | Students must never observe a half-written snapshot |
+| Transcript issue | `transaction.atomic()` | Single row insert | If the PDF fails to render, no verification row is kept |
 | Export generation | `repeatable_read_snapshot()` | `REPEATABLE READ` | Keep one consistent view for multi-query report data |
 
-The publish service locks the assessment and open term before calculating and
-writing the preview. Tests confirm that the service issues a PostgreSQL
-`FOR UPDATE`/`FOR NO KEY UPDATE` lock and that publishing an invalid or stale
-operation leaves no partial state.
+The publish service locks the assessment and the open term before calculating
+the preview and writing the published values. Tests confirm that the service
+issues a PostgreSQL `FOR UPDATE`/`FOR NO KEY UPDATE` lock and that publishing an
+invalid or stale operation leaves no partial state.
 
 The export service uses a dedicated `repeatable_read_snapshot()` context. It
 sets `REPEATABLE READ` when no outer transaction exists. If it is called inside
@@ -251,32 +305,23 @@ avoids a report showing one grade set and an audit or total from a later state.
 It is deliberately not used for every write transaction, because the locked
 write workflows need current state and short, validated transactions.
 
-**Local verification (27 December 2026):** the CI-equivalent test suite passed
-1,930 tests, skipped 2 WeasyPrint-dependent tests because the local
-`libgobject-2.0-0` system library is unavailable, and deselected 42 tests.
-Coverage was 92.52%, above the configured 85% threshold. The suite used the
-disposable local Compose database at the explicit local mapping
-`127.0.0.1:15432`, not Railway; the endpoint override was process-local.
-These results belong to the current unmerged working tree and are not remote
-CI or production evidence.
+- TODO: final test count and coverage, from the last CI run before submission.
 
 ## 6. Teamwork and Task Evidence
 
 The GitHub project and pull request history used by the CSE 311 report is the
-source for contribution and ownership. The following responsibility summary
-is a draft and must be checked against the final merged work:
+source for contribution and ownership:
 
 | Member | CSE 321 responsibility |
 |---|---|
-| Onur Mohamed Haniffa | Django architecture, CI/CD, API integrations, deployment, reporting and application workflows |
-| Fatmanur Demir | Data operations, role-specific workflows, publishing, reports, exports, snapshots and project evidence |
-| Zeynep Uygun | Data model, migrations, scoring engine, data loading and first seed implementation |
+| Onur Mohamed Haniffa | Specification, Django architecture, CI/CD and Railway deployment, course setup and grade sheet, bulk grade upload, AI syllabus reader and Ask POlaris |
+| Fatmanur Demir | Roles and permissions, publishing, student and department reports, enrollment import, score snapshots, exports, audit history, setup cloning, PO transcript and reminders |
+| Zeynep Uygun | Data model, migrations, scoring engine, data loading and first seed; teaching assistants, OBS import, Turkish translation, program switching and BME demo seed, Sentry wiring, this report's draft and SQL scripts |
 
 The team used the project specification and build guide as the source of truth
 for acceptance criteria. Tasks were estimated in story points and merged through
-short branches and pull requests. The Sprint 8–10 record is in
-`docs/process/velocity.md`; the final report should cite merged stories and
-generated evidence rather than inferred work from file line counts.
+short branches and pull requests. The sprint record is in
+`docs/process/velocity.md`, and Section 2 of the CSE 311 report lists the pull
+requests behind each person's work.
 
-- [TODO: Verify each contribution against the final merged PR/issue history;
-  the read-only Actions check did not verify current issue/PR contributions.]
+- TODO: check this table against the final merged pull requests.

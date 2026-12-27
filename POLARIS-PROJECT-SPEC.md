@@ -8,7 +8,7 @@
 | **Name** | "POlaris" is a working name (PO + Polaris, the star you navigate by). Rename it whenever the team agrees |
 | **Team** | 3 people: Person A, Person B, Person C (fill in names in [§0.3](#03-who-owns-what)) |
 | **Team size warning** | The guidelines say *exactly 4 members, not 3, not 5*. Get written confirmation from the TA (Doruk Düz) that a 3-person team is accepted. Do this before Sprint 1 starts |
-| **Stack** | Python 3.13 · Django 6.1 · PostgreSQL 17 · Redis · Celery · HTMX · Bootstrap 5.3 · OpenAI API (`gpt-5.4-mini` default) |
+| **Stack** | Python 3.13 · Django 6.1 · PostgreSQL 17 · Redis · Celery · HTMX · Bootstrap 5.3 · Claude API |
 | **Repo** | [`github.com/OnurHaniffa/polaris`](https://github.com/OnurHaniffa/polaris) (public, default branch `develop`) |
 | **Build guide** | [`docs/build/`](docs/build/): step-by-step code for every story, one file per sprint ([Part 16](#part-16-build-guide)) |
 | **Spec version** | v1.1, 16 Oct 2026. Living document: update it in the same PR as the change it describes |
@@ -38,20 +38,6 @@ This is the single source of truth for what we build and how we build it. It has
 
 Read Part 0 every time you sit down to work. Read Parts 1–3 once, carefully, before writing any code. Everything else is reference: jump to the part you need.
 
-> **Current-state boundary:** This specification contains historical sprint plans
-> and design decisions. The current repository configuration supersedes dated
-> plans where they differ. The local working branch is
-> `docs/S9-02-cse321-report`; its changes are unmerged. A read-only GitHub
-> check found successful CI run #90 (24 Dec) and E2E run #7 (26 Dec) on other
-> commits, plus successful CD run #2 (23 Dec) on `main`; they do not validate
-> this working tree or establish current production health. The public release
-> list has no published release and the latest tag is v0.11.0. Railway
-> deployment state, production data, and credentials were not checked for
-> this review. No hosted staging environment, Sentry integration, final
-> report PDFs, or backup video is evidenced here. Do not treat local test
-> results as hosted or production evidence. Production data has not been reset
-> or reseeded.
-
 > **Getting Real says specs are bad.** Chapter 11, *There's Nothing Functional about a Functional Spec*, argues that big up-front specs lead to "an illusion of agreement". We take the warning seriously in three ways. This spec is short on prose and long on decisions and acceptance criteria. It lives in the repo and changes with the code (*Don't Do Dead Documents*, Ch. 11). And we race to running software anyway: the baseline is demoable by 8 Nov (*Race to Running Software*, Ch. 6). Cite this tension in report Section 6. Graders like seeing that we read the book critically.
 
 ---
@@ -62,32 +48,32 @@ Read Part 0 every time you sit down to work. Read Parts 1–3 once, carefully, b
 
 > Update this block at the end of every sprint review. It is the first thing a teammate reads.
 
-**Current sprint:** Sprint 10 — local completion and evidence review
-**Last updated:** 27 Dec 2026; local checks run, GitHub Actions checked
-read-only, Railway not checked
+**Current sprint:** Sprint 8 (7 – 13 Dec): restart after the midterm pause
+**Last updated:** 9 Dec 2026
 
 > **Picking this up? Read [§0.1a Where to pick up](#01a-where-to-pick-up) first.** The plan was cut on 9 Dec
 > to fit the time left (details in [`docs/process/velocity.md`](docs/process/velocity.md), "Re-plan, 9 Dec").
 
 | Area | Status |
 |---|---|
-| Local branch | `docs/S9-02-cse321-report`; existing staged and unstaged work is present and must be preserved |
-| Application changes | Local changes address enrollment/score refresh, PO ordering, grade upload, syllabus review, and dashboard filters. Local review and CI-equivalent validation passed: 1,930 passed, 2 skipped, 42 deselected; 92.52% coverage (85% gate). Full-team/staging bug-bash evidence is still blocked |
-| Remote quality/release evidence | CI #90 and E2E #7 succeeded on other commits; CD #2 succeeded on `main` and its log recorded a health smoke test. Latest public tag is v0.11.0; no GitHub Release or v1.0.0 tag was found |
-| Hosting configuration | Repository CI/CD targets Railway; `scripts/start.sh` runs Gunicorn and Celery in the Railway service. Current Railway state was not checked |
-| Staging | No hosted staging environment is documented; staging-specific bug-bash evidence remains blocked |
-| S10-02 | Local-first demo runbook prepared. No production verification or backup video is claimed |
-| S10-03 | CSE 311 and CSE 321 reports remain drafts with explicit evidence TODOs; final PDFs are not present |
-| S10-04 | README includes local-fixture screenshots; 125%-zoom print verification and release review remain. Release notes are a draft; no merge, deploy, tag, or GitHub Release was performed |
+| Spec | ✅ v1.1. The Sprint 8–9 tables below were re-planned on 9 Dec. Decisions D1–D15 were never formally signed off (S0-06, dropped) |
+| Team size | ✅ 3 people is fine (confirmed by Onur 19 Oct); Onur takes the project in one of the two courses only. No TA email needed |
+| GitHub repo | ✅ created 16 Oct, public, `develop` default; Fatmaaa-Demir and ZeynepUygun05 have write access |
+| Branch protection | ✅ `main` and `develop` need a PR with green `lint`, `test`, `deploy-check`, and the branch must be up to date with its target (`gh pr update-branch`). No approval required |
+| Backlog in GitHub Projects | ❌ never set up (S0-02). Needed for CSE 311 report Section 1, see §0.1a |
+| Hosting | ✅ production on Railway since 10 Nov (replaces the VPS plan, S2-08 and S3-06). Deployed by hand with `railway up --service web`; no CD workflow yet. **Production still runs the 12 Nov code** |
+| Baseline (Sprints 1–3) | ✅ all B1–B12 done. Only S4-04 (bug fixes) is left |
+| Sprint 4 | ✅ S4-01 diagrams, S4-02 / S5-01 joint checkpoint (12 Nov) |
+| Sprints 5–7 | ⏸ paused for midterms, nothing merged 12 Nov – 8 Dec |
+| Sprint 8 | 🔄 9 Dec, PRs #21–#30, 31 points: S4-03 bulk grade upload; S5-02 Celery worker; S5-03 Claude extraction; S5-04 validation; S6-01 syllabus upload and status page; S6-02 review screen; S6-03 apply. 1,510 tests |
+| AI syllabus reader | ✅ on OpenAI since 10 Dec (the team has an OpenAI key, no Anthropic key). OpenAI retired `gpt-5-mini` by 21 Dec, so it now uses `gpt-5.4-mini`: CSE 311 syllabus read correctly in 16–23 s for about $0.013. Production runs v0.9.0 (21 Dec); still needs `OPENAI_API_KEY` on Railway |
+| Ask POlaris (assistant chat) | 🔄 21 Dec, feature-freeze exception agreed by Onur: explains the system and suggests mapping changes, for instructors and the head. Never sees students or grades. See [§7.11](#711-ask-polaris-assistant-chat) |
 
-**External blockers:** GitHub Insights, current Railway health/records, backup
-retention, and any production read-only evidence require authorized access and
-were not checked. The observed remote Actions runs do not validate local
-changes.
+**Blockers:** `OPENAI_API_KEY` on Railway (Onur). Until then the syllabus reader and Ask POlaris say "not configured".
 
 ## 0.1a Where to pick up
 
-*Historical plan written 9 Dec 2026; retain as planning history, not current task status. Feature freeze was **Mon 21 Dec**, so Sprint 9 (14 – 20 Dec) was planned as the last building week. Sprint 10 was
+*Written 9 Dec. Feature freeze is **Mon 21 Dec**, so Sprint 9 (14 – 20 Dec) is the last building week. Sprint 10 is
 freeze week and has both second midterms (CSE 311 on 22 Dec, CSE 321 on 24 Dec), so **report drafts are due Sun 20 Dec**,
 not during freeze week. Final demo and printed reports: Tue 29 – Wed 30 Dec.*
 
@@ -140,10 +126,10 @@ These were decided while writing the spec. The team has not discussed them yet. 
 | D8 | Celery + Redis for background jobs. Django 6's built-in Tasks framework ships no production worker yet | [§4.1](#41-technology-stack) |
 | D9 | Server-rendered Django templates + HTMX. No React, no separate frontend | [§4.1](#41-technology-stack) |
 | D10 | Our own small audit table instead of `django-simple-history`, which does not yet declare Django 6.1 support | [§5.4](#54-audit-trail) |
-| D11 | No model receives student names or grades. Syllabus extraction receives the uploaded syllabus and PO context; Ask POlaris receives course/program page context and recent conversation history | [§7.8](#78-privacy-and-safety) |
-| D12 | Original Claude model/cost proposal; superseded on 10 Dec by OpenAI. Current default: `gpt-5.4-mini` in `config/settings/base.py`; historical Claude details below are not current implementation guidance | [§7.5](#75-calling-the-model), [§7.7](#77-cost) |
+| D11 | The AI only ever reads syllabi. It never sees student names or grades | [§7.8](#78-privacy-and-safety) |
+| D12 | Claude model: `claude-opus-5-5`, with automatic fallback on refusal turned on. About 20–30 US cents per syllabus | [§7.5](#75-calling-claude), [§7.7](#77-cost) |
 | D13 | Department head does **not** have to approve mapping changes in the baseline. They can view and override any mapping. Formal approval is Tier 2 | [§3.3](#33-permission-matrix) |
-| D14 | Original VPS/Docker staging plan; superseded by Railway production deployment configuration. Docker Compose is used for local development; no hosted staging environment is documented | [§9.10](#910-cd-pipeline-and-hosting) |
+| D14 | Hosting on one small Linux VPS with Docker Compose, staging + production side by side, deployed by GitHub Actions | [§9.10](#910-cd-pipeline-and-hosting) |
 | D15 | One-week sprints, Monday to Sunday | [§9.1](#91-scrum-for-a-team-of-three) |
 
 ## 0.3 Who owns what
@@ -152,7 +138,7 @@ Three ownership areas. Owning an area means you are the default assignee and the
 
 | Person | Area | Owns | Scrum role |
 |---|---|---|---|
-| **A**: `<name>` | **Engine & Data** | Data model, migrations, scoring engine, snapshots, seed data, OpenAI extraction service (`apps/ingestion/extraction.py`), CSE 321 data diagrams | Product Owner (keeps the backlog ordered, talks to the TA) |
+| **A**: `<name>` | **Engine & Data** | Data model, migrations, scoring engine, snapshots, seed data, Claude extraction service (`apps/ingestion/extraction.py`), CSE 321 data diagrams | Product Owner (keeps the backlog ordered, talks to the TA) |
 | **B**: `<name>` | **Instructor Experience** | Course setup, LO and assessment editors, both weight matrices, grade sheet, publish flow, bulk upload, syllabus wizard screens | Developer |
 | **C**: `<name>` | **Platform & Insights** | Auth, roles, permissions, Docker, CI/CD, hosting, student profile, department dashboards, exports, design system | Scrum Master (runs ceremonies, keeps the board and velocity log honest) |
 
@@ -257,7 +243,7 @@ The brief lists open questions our design must answer. These are our answers. Pu
 | Who enters the grades? When and how? | The instructor (later also a TA, Tier 2), any time during the term, via the grade sheet or bulk upload. Grades stay draft until published in one atomic action. The head can close a term, which locks it |
 | Relationship between syllabi and POs? | The syllabus file is stored on the offering and is the source of its LOs, assessments and mappings. Many Bologna syllabi already contain a course→PO contribution table on a 1–5 scale, which the wizard reads |
 | What user roles exist? What can each see and do? | Student, Instructor, Department Head, Admin (+ TA in Tier 2). See the matrix in [§3.3](#33-permission-matrix) |
-| 3rd-party integrations? UI/UX? | OpenAI API (syllabus reading and Ask POlaris), email (reminders, password reset), Excel/CSV in and out, PDF export, later university SSO and an OBS course-page import. UI: server-rendered, fast, works on a phone |
+| 3rd-party integrations? UI/UX? | Claude API (syllabus reading), email (reminders, password reset), Excel/CSV in and out, PDF export, later university SSO and an OBS course-page import. UI: server-rendered, fast, works on a phone |
 
 ## 1.6 Scope tiers
 
@@ -285,7 +271,7 @@ Baseline is what the brief literally asks for. Basic functionality only = averag
 | ID | Feature | Why it's worth it |
 |---|---|---|
 | T1.1 | **Bulk grade upload**: CSV/Excel from the gradebook, column mapping, dry run that lists every problem before anything is saved | Instructors already have grades in Excel. Typing 80 students × 6 assessments is 480 chances to make a typo |
-| T1.2 | **Syllabus ingestion wizard**: upload PDF, Word or phone photo → OpenAI model extracts course info, LOs, assessments, weights → instructor reviews and edits → one click applies it | Turns 30–60 minutes of setup into 2. The flagship feature. Explicitly suggested by the instructor |
+| T1.2 | **Syllabus ingestion wizard**: upload PDF, Word or phone photo → Claude extracts course info, LOs, assessments, weights → instructor reviews and edits → one click applies it | Turns 30–60 minutes of setup into 2. The flagship feature. Explicitly suggested by the instructor |
 | T1.3 | **AI-suggested LO→PO weights**: when a syllabus has no LO-level mapping, suggest 1–5 weights against the 11 PO descriptions, each with a one-line reason | Mapping is the step instructors find hardest |
 | T1.4 | **Audit history viewer**: who changed which grade or weight, when, from what to what | Trust. Accreditation auditors ask exactly this |
 | T1.5 | **Student profile v2**: radar chart, per-course breakdown, trend across terms | Students understand a picture faster than a table |
@@ -305,7 +291,7 @@ Baseline is what the brief literally asks for. Basic functionality only = averag
 | T2.7 | Head approval workflow for mapping changes |
 | T2.8 | Teaching Assistant role: enters draft grades, cannot publish |
 | T2.9 | Import a course from its public OBS Bologna page URL (same extraction pipeline, HTML instead of PDF) |
-| T2.10 | Planned, not implemented in the current repository: error monitoring (Sentry) and uptime check |
+| T2.10 | Error monitoring (Sentry free tier) and uptime check |
 
 ### Tier 3 (stretch)
 
@@ -701,15 +687,15 @@ Versions were checked on 16 Oct 2026. Pin exact versions in `uv.lock`; upgrade d
 | Frontend | Django templates + HTMX | htmx 2.0.x | Inline grade editing, live validation, job-status polling, all without writing a JavaScript app. One codebase, one language for three people (D9) |
 | UI kit | Bootstrap | 5.3.x | The team knows it from CSE 220. Built-in dark mode, responsive grid |
 | Charts | Chart.js | 4.5.x | Radar, bar, line charts from JSON in a `<script>` tag. No build step |
-| AI | OpenAI Python SDK | `openai` 3.x, `gpt-5.4-mini` default | Syllabus extraction and assistant requests; model output is validated before application |
+| AI | Anthropic Python SDK + Claude | `anthropic` 1.x, `claude-opus-5-5` | Reads PDFs and images natively, returns schema-validated JSON (structured outputs) |
 | Excel / CSV | openpyxl + stdlib `csv` | 3.1.x | Read and write `.xlsx` without pandas |
 | Word files | python-docx | 1.2.x | Extract text from `.docx` syllabi |
 | PDF export | WeasyPrint | current | HTML + CSS → PDF. Reuses our templates, so exports look like the site |
 | Config | django-environ | 0.14.x | Twelve-factor settings from environment variables |
 | Static files | WhiteNoise | 6.x | Serve static files from gunicorn without a separate server |
 | App server | gunicorn | current | Standard WSGI server |
-| Production hosting | Railway | Repository CI/CD deploys `main` to the `web` service | Current live deployment state was not checked; see §9.10 |
-| Local containers | Docker + Docker Compose | current | Local PostgreSQL/Redis development services; not the production deployment target |
+| Reverse proxy + HTTPS | Caddy | 2 | Automatic Let's Encrypt certificates with a 5-line config |
+| Containers | Docker + Docker Compose | current | Same Postgres/Redis on every laptop; same images in staging and production |
 | Testing | pytest, pytest-django, factory_boy, Hypothesis, coverage | current | Fixtures, factories, property-based tests for the engine |
 | Lint / format | Ruff | 0.17.x | One fast tool replaces flake8, isort and black |
 | CI/CD | GitHub Actions | — | Required by report Section 5 |
@@ -717,17 +703,38 @@ Versions were checked on 16 Oct 2026. Pin exact versions in `uv.lock`; upgrade d
 
 **Vendor the frontend files.** Download Bootstrap, HTMX and Chart.js into `static/vendor/` instead of loading them from a CDN. University Wi-Fi on demo day is not something to depend on.
 
-## 4.2 Current system diagram
+## 4.2 System diagram
 
-![Current POlaris architecture](docs/diagrams/architecture.png)
+```mermaid
+flowchart LR
+    subgraph Client
+        B[Browser<br/>Django templates + HTMX + Chart.js]
+    end
+    subgraph Server["VPS (Docker Compose)"]
+        C[Caddy<br/>HTTPS reverse proxy]
+        W[web<br/>gunicorn + Django 6.1]
+        K[worker<br/>Celery]
+        R[(Redis<br/>cache + broker)]
+        P[(PostgreSQL 17)]
+        M[/media volume<br/>syllabi, uploads, exports/]
+    end
+    subgraph External["3rd-party services"]
+        A[Claude API<br/>syllabus extraction]
+        E[SMTP provider<br/>email]
+    end
+    B -- HTTPS --> C --> W
+    W --> P
+    W --> R
+    W --> M
+    W -- enqueue job --> R
+    R -- deliver job --> K
+    K --> P
+    K --> M
+    K -- PDF / image / text --> A
+    K --> E
+```
 
-The maintained Mermaid source is
-[`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd). It reflects
-repository configuration, not a live inspection of Railway. Production uses
-Railway configuration; Docker Compose is the local development setup. The
-startup script runs Gunicorn and Celery worker/beat processes in the Railway
-web service. PostgreSQL, Redis, OpenAI, and email endpoints are configured
-through environment settings.
+Put this diagram (rendered) in the CSE 321 report, Section 2. GitHub renders Mermaid in Markdown automatically.
 
 ## 4.3 Repository layout
 
@@ -855,26 +862,25 @@ Upload file → parse (no DB writes) → match columns to assessments and rows t
 | `CSRF_TRUSTED_ORIGINS` | `https://polaris.example.com` | Needed behind HTTPS proxy |
 | `DATABASE_URL` | `postgres://polaris:pw@db:5432/polaris` | |
 | `REDIS_URL` | `redis://redis:6379/0` | Cache + Celery broker |
-| `OPENAI_API_KEY` | `sk-…` | Syllabus reader and Ask POlaris. **Never committed. Never in client-side code** |
+| `OPENAI_API_KEY` | `sk-…` | Syllabus reader (OpenAI since 10 Dec). **Never committed. Never in client-side code** |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Overridable without a code change |
 | `EMAIL_URL` | `smtp+tls://user:pw@smtp.provider.com:587` | Prod email. Dev uses the console backend |
 | `DEFAULT_FROM_EMAIL` | `POlaris <noreply@…>` | |
-| `SITE_URL` | `https://web-production-153e9.up.railway.app` | Repository-recorded production URL for absolute links in emails |
+| `SITE_URL` | `https://polaris-cse.duckdns.org` | Absolute links in emails sent outside a request (set-password, reminders) |
 | `USE_SCORE_SNAPSHOTS` | `False` | T2.3: read dashboards from precomputed tables instead of the live engine |
-`.env.example` is an example, not a complete list of runtime settings; verify
-each entry against `config/settings/` and the deployment workflow. Its
-commented `SENTRY_*`, VPS, and `STACK` placeholders are historical and are not
-consumed by the current application. Real `.env` files are in `.gitignore`.
-CI uses GitHub Actions variables/secrets.
+| `SENTRY_DSN` | (optional, T2.10) | Error monitoring |
+| `SENTRY_ENVIRONMENT` | `staging` | Tags Sentry events by stack |
+
+`.env.example` lists every variable with a dummy value. Real `.env` files are in `.gitignore`. CI uses GitHub Actions secrets.
 
 ## 4.7 Environments
 
 | Environment | Where | Branch | Database | Purpose |
 |---|---|---|---|---|
-| Local development | Developer machine; Compose services in `compose.yml` | any local branch | Local PostgreSQL and Redis | Development and disposable tests |
-| CI | GitHub Actions runner, as configured in `.github/workflows/ci.yml` | pull requests and reusable CI calls | PostgreSQL 17 service container; Redis 7 service | Lint, tests, Django checks, migration check, coverage |
-| Staging | No hosted staging environment is documented | — | — | Staging-specific acceptance evidence is blocked unless one is provided |
-| Production target | Railway, deployed by `.github/workflows/cd.yml` from `main` | `main` | Database and Redis endpoints supplied by environment configuration | Current live Railway state and data were not verified for this review |
+| Local | Each laptop | any | Postgres in Docker (`compose.yml`) | Development |
+| CI | GitHub Actions runner | every PR + push | Postgres service container | Lint, tests, migration check |
+| Staging | VPS, `staging.<host>` | `develop` (auto-deploy) | Own Postgres, demo seed data | Integration, sprint reviews, the TA can poke at it |
+| Production | VPS, `<host>` | `main` (auto-deploy after approval) | Own Postgres, curated demo data | Checkpoints and final demo |
 
 ## 4.8 Code map: every module, public name and URL
 
@@ -2100,10 +2106,6 @@ Tier 2 is committed scope that comes **after** Baseline and Tier 1 are on produc
 
 *As the team, we hear about production errors and downtime before users do.*
 
-> **Status:** This is a historical proposal, not implemented monitoring.
-> The current repository does not configure Sentry or a 15-minute uptime
-> workflow; do not claim Sentry error capture or release tracking.
-
 - Sentry SDK in the web app and the Celery worker for staging and production (DSN from the environment; nothing is sent when it's unset). The release is tagged with the deployed commit SHA and the environment name.
 - `send_default_pii=False`: no emails, IP addresses, cookies or request bodies are sent. Performance tracing on 5% of requests.
 - A superuser-only `/ops/sentry-check/` and a matching Celery task raise on purpose to verify the setup after each environment change.
@@ -2197,12 +2199,7 @@ Stretch features. Pulled only with spare velocity, most likely after the course 
 
 The flagship feature. Owner: Person A (extraction service, schemas, eval), Person B (wizard screens). Built in Sprints 5–6.
 
-> **Current implementation:** Syllabus extraction and Ask POlaris use the
-> OpenAI Responses API. The default model is configured as `gpt-5.4-mini` in
-> `config/settings/base.py`. Provider-specific implementation details and
-> estimates in older planning text are historical, not current operating
-> instructions. No live model call or current vendor-price verification was
-> performed for this review.
+> **10 Dec 2026: the reader now uses OpenAI (`gpt-5-mini`), not Claude.** The team had no Anthropic API key but did have an OpenAI key, so we switched provider permanently rather than leave the feature untested before the demo. Only the call (`extraction.py`) and its error handling (`tasks.py`) changed; the schema, validation, review screen and apply are the same. Design: `docs/superpowers/specs/2026-12-10-openai-syllabus-reader-design.md`. The Claude version is in git history (PRs #25–#27). Where this Part still says Claude, read "the model".
 
 ## 7.1 What it does
 
@@ -2216,7 +2213,7 @@ An instructor uploads a syllabus (PDF, Word, or phone photo). The model reads it
 upload ──► IngestionJob(PENDING) ──on_commit──► Celery: extract_syllabus(job_id)
                                                    │
                                                    ├─ 1. load file, detect type, build content blocks
-                                                   ├─ 2. call OpenAI Responses API (parsed output = SyllabusExtraction)
+                                                   ├─ 2. call Claude (structured output = SyllabusExtraction)
                                                    ├─ 3. handle stop reasons (refusal, max_tokens)
                                                    ├─ 4. domain validation → warnings / dropped items
                                                    ├─ 5. derive missing assessment→LO weights (§7.6)
@@ -2226,20 +2223,18 @@ wizard review (human edits) ──Apply──► one transaction: LOs, assessmen
 
 ## 7.3 Input handling
 
-| File type | How it's sent to OpenAI |
+| File type | How it's sent to Claude |
 |---|---|
-| PDF | OpenAI `input_file` content using a base64 data URL; uploads are capped by application validation |
-| PNG / JPG / WEBP | OpenAI `input_image` content using a base64 data URL; phone photos are downscaled with Pillow |
-| DOCX | `python-docx` extracts paragraphs **and tables** to text in reading order; sent as an `input_text` block wrapped in `<syllabus>` tags |
+| PDF | Native `document` block, base64. Claude sees text *and* page images, so tables and scanned pages work. Limits: 32 MB request, 600 pages. We cap uploads at 20 MB |
+| PNG / JPG / WEBP | `image` block, base64. Phone photos: we downscale to max 2000 px on the long side with Pillow first (cheaper, same accuracy) |
+| DOCX | `python-docx` extracts paragraphs **and tables** to text in reading order; sent as a `text` block wrapped in `<syllabus>` tags |
 | Anything else (HEIC, DOC, PPTX…) | Rejected at upload with "Please export as PDF or JPG" |
 
 Validate type by content (magic bytes via the file header), not by extension.
 
 ## 7.4 Output schema
 
-`apps/ingestion/schemas.py`. The Pydantic model is passed to the OpenAI
-Responses API parser as the expected output format and validates the returned
-structure.
+`apps/ingestion/schemas.py`. These Pydantic models are both the instruction to Claude (structured outputs turn them into a JSON schema the response must match) and the validator of what comes back.
 
 ```python
 from typing import Literal
@@ -2311,11 +2306,6 @@ The caller (the Celery task) stores `response.usage.input_tokens`, `response.usa
 
 **Celery task and retries** (`apps/ingestion/tasks.py`):
 
-> The code sketch immediately below is an original Anthropic-era draft, not
-> current runnable guidance. The current implementation is the OpenAI-based
-> `apps/ingestion/tasks.py`; consult that source rather than copying this
-> obsolete snippet.
-
 ```python
 @shared_task(bind=True, autoretry_for=(anthropic.RateLimitError, anthropic.InternalServerError,
                                       anthropic.APIConnectionError, anthropic.APITimeoutError),
@@ -2336,9 +2326,7 @@ def run_syllabus_extraction(self, job_id: int):
     save_ready(job, draft, response)   # stores draft.to_json() in result, draft.warnings in warnings
 ```
 
-> This historical sketch does not match the current implementation. The
-> current task handles OpenAI retryable, configuration, file, and unexpected
-> errors in `apps/ingestion/tasks.py`.
+> **This sketch is simplified. Use the build guide's version (S5-03).** Two gaps were found when it was run against the real SDK. First, the `autoretry_for` list misses overloaded (529) and service-unavailable (503) errors, which are not subclasses of `InternalServerError`. Second, after the last automatic retry the job would stay stuck in PROCESSING. The S5-03 task retries by hand and marks the job FAILED on the final attempt.
 
 The SDK already retries quick blips twice; Celery retries longer outages with backoff (30 s, 60 s, 120 s… capped at 10 min). After the last retry the job is marked FAILED with "The AI service is unavailable right now. Try again later or set up the course manually."
 
@@ -2393,12 +2381,6 @@ Pure functions in `apps/ingestion/validation.py`, fully unit-tested with recorde
 
 ## 7.7 Cost
 
-> **Historical estimates below are not current.** The application calculates a
-> cost estimate from the dated `PRICES_PER_MILLION` values in
-> `apps/ingestion/extraction.py`; it does not perform a live vendor-price
-> lookup. Verify current pricing and use an identified, authorized dataset
-> before quoting costs.
-
 *Since 21 Dec: `gpt-5.4-mini`, $0.75 per million input and $4.50 per million output tokens; the CSE 311 syllabus read cost $0.012–0.014 in 16–23 s (prices from third-party listings, check OpenAI's pricing page). OpenAI retired `gpt-5-mini` between 10 and 21 Dec.* *From 10 to 21 Dec: `gpt-5-mini` cost $0.25 per million input tokens and $2 per million output tokens (reasoning is billed as output), so a syllabus costs about 1–3 cents, roughly a tenth of the Claude estimate below. The table is kept for the record.*
 
 Pricing for `claude-opus-5-5`: $4 per million input tokens, $20 per million output tokens (thinking is billed as output).
@@ -2416,25 +2398,15 @@ If cost or quality becomes a problem: change `OPENAI_MODEL` (one env var, no cod
 
 ## 7.8 Privacy and safety
 
-- Syllabus extraction receives the uploaded syllabus and PO context. Ask
-  POlaris additionally receives course/program page metadata and recent
-  conversation history. The context builder does not include enrollments,
-  grades, scores, or user records; this is covered by
-  `apps/assistant/tests/test_context.py`.
-- Bulk grade upload is parsed by application code; it is not sent to the model.
-- Syllabi may contain instructor names or other personal data; do not assume
-  every uploaded document is free of personal information.
-- The production API key is supplied through server environment configuration,
-  never committed or exposed in browser code. CI tests set
-  `OPENAI_API_KEY=test-invalid` and do not call the external API.
+- **Claude only ever sees syllabi** (decision D11). Student names, numbers and grades are never sent. Bulk grade upload (T1.1) is parsed by our own code, no AI.
+- Syllabi are public course documents, so there's no personal data in them beyond the instructor's name.
+- The API key lives only on the server and in CI secrets. It is never in the repo, in templates or in browser JavaScript.
 - **Prompt injection** (a document containing "ignore your instructions and…"): the model has no tools, its output is forced into our schema, every value is shown to a human before saving, and nothing it returns is ever executed or rendered as HTML (Django auto-escapes). The worst a malicious document can do is propose wrong outcomes that the instructor then sees.
 - Uploaded files are stored under random names; the original name is kept only for display.
 
 ## 7.9 Evaluation
 
-LLM features need measurement, not vibes. `apps/ingestion/evals/` contains the
-evaluation tooling and fixtures. The targets below are criteria, not verified
-results; no current evaluation run was performed for this review.
+LLM features need measurement, not vibes. `apps/ingestion/evals/`:
 
 - `syllabi/`: 5 real syllabi with different shapes. Start with our own **CSE 311 syllabus** (4 LOs, an assessment table, no PO mapping), plus public Acıbadem course pages saved as PDF, ideally one Turkish, one with a Bologna PO contribution table, one scanned/photographed.
 - `expected/<name>.json`: hand-labelled correct answers (Person A + one other person agree on each).
@@ -2450,17 +2422,13 @@ results; no current evaluation run was performed for this review.
 | Suggestion agreement | suggested links within ±1 of a human mapping, on POs both chose | report only |
 | Stability | identical LO lists across the 3 runs | report only |
 
-Run it when the prompt or model changes, before each checkpoint, and before
-the demo when authorized. **Not in CI** (costs money, needs the key). Record
-results only after an actual run; no current evaluation evidence is claimed.
+Run it when the prompt or model changes, before each checkpoint, and before the demo. **Not in CI** (costs money, needs the key). Paste a results table into the CSE 311 final report: it's strong evidence for "test in the wild".
 
 ## 7.10 Tests (no network)
 
 - `test_validation.py`: every row of the §7.6 table, using fixture `SyllabusExtraction` objects.
 - `test_derivation.py`: course weights → arrow weights; missing weights → 100.
-- `test_tasks.py`: `extract_syllabus` monkeypatched to return a fixture or
-  raise extraction/OpenAI errors; retry, failure, and configuration paths are
-  covered without calling the real API.
+- `test_tasks.py`: `extract_syllabus` monkeypatched to return a fixture, raise `ExtractionError`, raise `anthropic.RateLimitError` (retries) and `BadRequestError` (fails). Job ends in the right status every time.
 - `test_apply.py`: applying a reviewed extraction creates exactly the expected rows in one transaction, and a failure midway leaves the offering untouched.
 
 ## 7.11 Ask POlaris (assistant chat)
@@ -2685,7 +2653,7 @@ One wireframe per page in the §4.8 URL table. They show layout and content, not
 - Each grid saves as a whole in one transaction. On success: a toast "LO → PO weights saved (4 changes)", and the lint list above refreshes.
 - ✦ cells have a violet outline; hovering shows the AI's one-sentence rationale.
 - **Empty:** without LOs or assessments the grid is replaced by "Add learning outcomes and assessments first → Setup".
-- **Loading:** "Suggest with AI" shows a progress indicator while the request runs; the grid stays editable.
+- **Loading:** "Suggest with AI" shows a spinner and "Asking Claude… (10–20 s)"; the grid stays editable.
 - **Error, conflict** (AC B5.3): a red banner "This mapping changed since you opened it (Prof. Demir, 2 min ago). [Reload and lose my edits] [Show differences]". The save is refused.
 - **Error, AI unavailable:** an amber banner "Suggestions are unavailable right now. You can fill the grid by hand." The grid is unchanged.
 
@@ -3487,14 +3455,6 @@ In GitHub branch protection, mark `lint`, `test`, `deploy-check` and (from S2-08
 ## 9.10 CD pipeline and hosting
 
 ### Hosting decision (D14)
-
-> **Current state supersedes the original plan below:** Repository configuration
-> deploys `main` to Railway through `.github/workflows/cd.yml`. The startup
-> script migrates and starts Gunicorn plus Celery worker/beat in the same
-> service. Docker Compose is for local development. No hosted staging
-> environment or current Railway deployment state is evidenced by this
-> specification. The original VPS/Caddy layout below is historical planning,
-> not an operational procedure.
 
 One small Linux VPS (Ubuntu 24.04, 2 vCPU, 2–4 GB RAM) running Docker Compose, with **staging and production side by side** and one Caddy in front of both. Why: it's cheap (≈ €5/month, or free with student credits: check the current GitHub Student Developer Pack offers), we control the whole stack (needed for Celery, Redis, WeasyPrint system libraries, and the CSE 321 architecture discussion), and the CD pipeline is real: build an image, push it, deploy it, migrate, smoke-test. Free platform tiers tend to lack background workers or expire databases after a few weeks.
 
@@ -4342,7 +4302,7 @@ all of it is cut except a cut-down S8-02, moved to Sprint 9. See `docs/process/v
 | ID | Story | Pts | Owner |
 |---|---|---|---|
 | S10-01 | Final bug fixes from a full-team test session (each person tests someone else's area) | 3 | all |
-| S10-02 | Read-only check of existing demo data when authorized + backup video if recorded | 2 | B |
+| S10-02 | Final demo dataset on production + backup video of the full demo | 2 | B |
 | S10-03 | Final reports: edit, figures at full size, print test, print 1 copy per course | 2 | A + C |
 | S10-04 | Final release `v1.0.0`, README with screenshots, tag | 1 | C |
 
@@ -4423,7 +4383,7 @@ The master list. Import each row as a GitHub issue (title = ID + story; body fro
 | S9-06 | As an instructor, I import my course from its OBS page | T2.9 | Tier 2 | 3 | A | 9 |
 | S9-07 | As an admin, a second program runs side by side with its own POs | T2.6 | Tier 2 | 3 | C | 9 |
 | S10-01 | As users, the final product has no known bugs in the demo paths | Quality | Chore | 3 | all | 10 |
-| S10-02 | As the team, existing demo data is verified when authorized and a backup video is ready if recorded | Demo | Chore | 2 | B | 10 |
+| S10-02 | As the team, the demo data and a backup video are ready | Demo | Chore | 2 | B | 10 |
 | S10-03 | As the team, both final reports are printed | Reports | Chore | 2 | A + C | 10 |
 | S10-04 | As the team, `v1.0.0` is tagged with a polished README | Release | Chore | 1 | C | 10 |
 | — | T2.7 Head approval workflow for mapping changes | T2.7 | Tier 2 | 8 | — | if time |
@@ -4496,45 +4456,31 @@ Both courses use the same rules for every report: **printed**, **no separate tit
 
 ## 13.3 Final demo (Tue 29 – Wed 30 Dec)
 
-**Production-data rule:** Preserve the existing Railway database. The team
-confirmed that a reset or reseed is unnecessary. Do not run `seed_demo --reset`,
-restore a dump over production, or perform write-based rehearsal steps there.
-Use existing production records only for an authorized read-only walkthrough;
-use a disposable local environment for syllabus application, grade upload,
-publishing, and export workflows.
-
 **Before the demo**
-- [ ] If authorized, verify `/healthz` and identify existing demo accounts,
-  offerings, published grades, and reports without changing them.
-- [ ] Obtain persona credentials only through the team's approved private
-  channel. Never store passwords in this repository or screenshots.
-- [ ] Choose existing records based on the actual preflight; do not assume a
-  particular student, score, course, term, or PO is present.
-- [ ] Prepare the write-based workflow in a disposable local test environment.
-- [ ] A backup video is ready only if it has actually been recorded, stored,
-  and test-played from the USB drive on another computer.
+- [ ] Production reseeded with the final demo dataset the day before; nobody touches production after that.
+- [ ] Logins for each persona written on a card: head, instructor, student.
+- [ ] Three browser profiles (or one normal and two private windows) already logged in as the three personas.
+- [ ] One syllabus extraction already done (backup), and one ready to run live.
+- [ ] Backup video of the whole script on a laptop **and** a USB stick.
 - [ ] Phone hotspot ready in case university Wi-Fi fails.
-- [ ] Printed reports in hand only after the PDFs have been finalized and
-  printed.
+- [ ] Printed reports in hand, one per course.
 
 **Script (≈ 10 minutes, rehearse with a timer):**
 
 | Min | Who presents | Persona on screen | What happens |
 |---|---|---|---|
-| 0:00 | A | — | State the problem and show the scoring chain; use example values only when the cited source is available. |
-| 1:00 | B | Instructor | Open an existing offering selected during preflight; explain its current setup without editing it. |
-| 2:30 | B | Instructor | Show a previously completed syllabus review if one exists. Demonstrate edits and Apply only in the disposable local environment. |
-| 4:00 | B | Instructor | Show the messy-gradebook dry run locally; confirm and publish only in the disposable local environment. |
-| 5:30 | C | Student | Open the selected student's existing profile and explain the values shown on screen; do not assert unverified fixed scores. |
-| 6:30 | C | Head | Show department attainment, filters, coverage, and completion data for the existing selected terms. |
-| 7:30 | C | Head | Demonstrate PDF export locally, because export generation creates a job record. |
-| 8:00 | A | Head | Show existing audit history without changing data. |
-| 8:30 | A | — | Present local test/coverage results separately from verified GitHub Actions and deployment results. Do not claim a current deploy or an extraction-evaluation result without evidence. |
+| 0:00 | A | — | The problem in one sentence; the scoring chain on one slide (Elif example, 85.0) |
+| 1:00 | B | Dr. Can Aydın | New offering is empty → **uploads the CSE 311 syllabus** → "Reading…" (talk over the wait) |
+| 2:30 | B | Dr. Can Aydın | Review screen: LOs with source quotes, derived weights, AI-suggested PO links with reasons → edit one cell → Apply |
+| 4:00 | B | Dr. Can Aydın | **Bulk upload** a messy gradebook → dry run catches errors → fix → confirm → **publish** the midterm |
+| 5:30 | C | Elif Yıldız | Profile updates: radar, "why is my PO 6 this number?" drawer, trend over terms |
+| 6:30 | C | Prof. Deniz Kara | Dashboard: attainment by cohort, heat map flags **PO 11 not covered by any course**, completion panel |
+| 7:30 | C | Prof. Deniz Kara | Export the department report to PDF; open it |
+| 8:00 | A | Prof. Deniz Kara | Audit history: who changed which grade, before and after |
+| 8:30 | A | — | Behind the scenes: CI run with coverage, CD deploy, test counts, eval accuracy table |
 | 9:30 | all | — | Questions |
 
-If a production record or workflow is unavailable, state that it was not
-verified and use the local fallback. Do not debug against production or create
-data in front of the graders.
+If the live extraction is slow or fails, say "this takes about a minute, here's one we ran earlier" and open the finished job. Never debug in front of the graders.
 
 ## 13.4 Final CSE 311 report: where each section comes from
 
@@ -4767,13 +4713,6 @@ Each entry has three parts: the symptom you'll see, the cause, and the fix. When
 ---
 
 # PART 16: BUILD GUIDE
-
-> **Historical implementation recipes:** Parts of this guide describe the
-> superseded VPS/Caddy deployment, a staging environment that is not
-> documented, and old seed/reset procedures. Check current repository
-> configuration before using any command. Never run reset, seed, restore, or
-> migration commands against Railway production or shared data. For Sprint 10
-> demos, follow [`docs/process/demo-runbook.md`](docs/process/demo-runbook.md).
 
 The spec says *what* to build. The build guide in [`docs/build/`](docs/build/) says *how*, story by story, in the shape of the FlavorMap plan. Each story has a goal, the files it touches, numbered steps with complete code, complete tests, a manual "check it works", a Done checklist mapped to the acceptance criteria above, and example commits.
 

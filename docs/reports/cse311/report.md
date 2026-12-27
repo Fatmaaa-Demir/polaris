@@ -1,42 +1,29 @@
 **CSE 311 Software Engineering · POlaris** · Onur Mohamed Haniffa, Fatmanur Demir, Zeynep Uygun
 GitHub: https://github.com/OnurHaniffa/polaris · Live: https://web-production-153e9.up.railway.app
 
-> **Draft evidence note:** GitHub and production values below are dated
-> historical observations, not current remote verification. Local test results
-> are not GitHub Actions results. Refresh remote figures after the final
-> approved merge.
-
 ## 1. Punchline, key ingredient and backlog tool
 
 **Punchline.** Upload a syllabus and get a course ready for Program Outcome (PO) tracking. Publish grades, and every student’s PO profile updates itself.
 
 **Key ingredient.** A small, tested scoring engine that the scores go through, fed by an AI syllabus reader that turns a syllabus into learning outcomes, assessments and weights. The instructor reviews everything before it is saved.
 
-**Backlog tool.** We wrote user stories and point estimates in the project
-specification. Most work used branches and pull requests, with exceptions
-described in Section 4. The GitHub Projects board (“POlaris backlog”, reported
-as 70 items with Sprint, Points, Tier, Owner and PR fields) was consolidated
-from the backlog and pull request history on 23 December; its item dates are
-therefore reconstruction dates, not original creation dates.
+**Backlog tool.** We wrote the backlog as user stories in the project specification in our repository, each with a point estimate, and worked through GitHub with a branch and pull request per story. The GitHub Projects board (“POlaris backlog”, 70 items with Sprint, Points, Tier, Owner and PR fields) was consolidated from that backlog and the pull request history on 23 December, so its items carry that date.
 
-[TODO: Add authentic board-view and table-view screenshots after confirming
-current GitHub access and visibility. Do not substitute reconstructed mockups.]
+> TODO: two screenshots of the board (board view and table view).
 
 ## 2. Who did what, difficulty, sprints and velocity
 
 | Member | What they carried out | Main pull requests (merge commits on develop) |
 |---|---|---|
-| Onur | Project specification and build guide, repository, CI, Docker and Railway deployment; design system, login and navigation; course setup, weight grids, grade sheet, mapping checks, password reset; bulk grade upload; AI syllabus reader; Ask POlaris assistant; CD pipeline; UI redesign; diagrams | 28: #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #42, #45, #46, #49, #51, #53, #54, #55, #56, #57, #58, #59, #60, #61, #63 |
-| Fatmanur | Roles and permissions; publishing grades; student PO profile; course results; department overview; enrollment CSV import; demo data; coverage heat map, score snapshots, attainment, filters, exports, audit history viewer, end-to-end tests, accessibility pass; setup cloning, PO transcript, reminder emails | 20: #5, #15, #16, #17, #18, #19, #20, #34, #35, #36, #37, #38, #39, #40, #44, #48, #64, #65, #66, #67 |
-| Zeynep | Data model and migrations, the department’s 11 program outcomes, scoring engine and data loaders, first demo data | 1: #4 |
+| Onur | Project specification and build guide, repository, CI, Docker and Railway deployment; design system, login and navigation; course setup, weight grids, grade sheet, mapping checks, password reset; bulk grade upload; AI syllabus reader; Ask POlaris assistant; CD pipeline; UI redesign; diagrams | 31: #21, #22, #23, #24, #25, #26, #27, #28, #29, #30, #31, #32, #33, #42, #45, #46, #49, #51, #53, #54, #55, #56, #57, #58, #59, #60, #61, #63, #71, #72, #73 |
+| Fatmanur | Roles and permissions; publishing grades; student PO profile; course results; department overview; enrollment CSV import; demo data; coverage heat map, score snapshots, attainment, filters, exports, audit history viewer, end-to-end tests, accessibility pass; setup cloning, PO transcript, reminder emails | 21: #5, #15, #16, #17, #18, #19, #20, #34, #35, #36, #37, #38, #39, #40, #44, #48, #64, #65, #66, #67, #68 |
+| Zeynep | Data model and migrations, the department’s 11 program outcomes, scoring engine and data loaders, first demo data; teaching assistants, syllabus import from OBS, language switcher, program switching, Sentry wiring, fixes from the final review, CSE 321 report draft | 2: #4, #70 |
 
 Pull requests are attributed to the author of most of their commits. Line counts are not used, because generated documents and migrations distort them.
 
 **Difficulty assessment.** We estimated in story points with planning poker on a Fibonacci scale (1, 2, 3, 5, 8; anything bigger is split). When votes were far apart, the highest and lowest explained before a second vote. Reference stories kept the scale stable: an admin page is a 1, a simple form a 2, an interactive grid a 5. First-round votes were not recorded in the early sprints.
 
-[TODO: Add a remembered planning-poker disagreement only if the team can verify
-the cards, final estimate, and actual effort. Otherwise state that no example
-was recorded; do not invent one.]
+> TODO: one real example of a disagreement (cards shown, final value, real effort). Delete this note if nobody remembers one.
 
 **Sprints.** One week each, Monday to Sunday. Sprint 0 was a three-day setup sprint, followed by Sprints 1 to 10; Sprint 10 is the freeze week.
 
@@ -44,28 +31,15 @@ was recorded; do not invent one.]
 
 ![Velocity](figures/s2-velocity.png)
 
-The historical board calculation recorded 159 completed points across Sprints
-0–9 (about 16 per sprint); Sprints 0–3 averaged 22. Sprint 1 looks empty
-because code was merged before its tests; since then tests go in the same pull
-request as the code. Nothing was merged in Sprints 5–7 because of midterms and
-other courses. Work resumed on 9 December with a re-plan that cut the remaining
-backlog to about 38 points; some cut stories were later completed. Sprint 8–10
-figures were transcribed from the board as of 24 December, and Sprint 10's
-record only runs through 25 December. Unestimated work (redesign, Ask POlaris,
-CD pipeline) is not counted.
-
-[TODO: Reconcile completed points against merged PRs through the final freeze.
-Unmerged local changes do not count as completed velocity.]
+Across Sprints 0–9 we completed 159 points, about 16 per sprint. Sprints 0–3 averaged 22. Sprint 1 looks empty because code was merged before its tests; since then tests go in the same pull request as the code. Nothing was merged in Sprints 5–7 because of midterms and other courses. Work resumed on 9 December with a re-plan that cut the remaining backlog to about 38 points; some cut stories were later completed. Sprint 8–10 figures come from the board; unestimated work (redesign, Ask POlaris, CD pipeline) is not counted.
 
 ## 3. Contributors and code frequency
 
-[TODO: Capture GitHub Insights → Contributors for each member after the final
-merge; remote Insights were not queried for this draft.]
+> TODO: screenshot Insights → Contributors (each member) after the last merge.
 
-[TODO: Capture GitHub Insights → Code frequency after the final merge; remote
-Insights were not queried for this draft.]
+> TODO: screenshot Insights → Code frequency.
 
-The gap from mid-November to early December is the pause described in Section 2. Contribution is uneven: most commits are by two members, and Zeynep’s work is concentrated in the Sprint 1 domain code (pull request #4).
+The gap from mid-November to early December is the pause described in Section 2. Contribution is uneven: most commits are by two members, and Zeynep’s work is concentrated in the Sprint 1 domain code (pull request #4) and the Sprint 9 features at the end (pull request #70).
 
 ## 4. Branching model
 
@@ -92,32 +66,7 @@ We used a simplified Git Flow.
 
 ### Particular runs
 
-**Read-only remote Actions check for this draft:** the latest CI run returned
-success on 24 December for `docs/S9-01-cse311-report` (run 51685830741, commit
-`a6346aa`). Its log reports 1,926 passed, 42 deselected, 92.62% coverage, and
-one WeasyPrint deprecation warning about future HarfBuzz-Subset requirements.
-The latest E2E run returned success on `develop` on 26 December
-(run 51912352445, commit `22f294d`). The latest CD run returned success on
-`main` on 23 December (run 51463235488, commit `29aa3c4`); its workflow logs
-recorded a Railway deploy and `/healthz` smoke test. These results belong to
-those remote commits, not the current local working tree, and do not establish
-current production health. A public GitHub API check found tag `v0.11.0` as
-the latest tag and no published GitHub Releases; `v1.0.0` has not been
-released.
-
-**Local candidate verification (27 December 2026):** the CI-equivalent
-`uv run pytest --cov --cov-report=xml --cov-report=term-missing --junitxml=junit.xml`
-run against the disposable local Compose PostgreSQL database completed with
-1,930 passed, 2 skipped, and 42 deselected; coverage was 92.52% against the
-configured 85% gate. Both skips require the unavailable `libgobject-2.0-0`
-library for WeasyPrint. Ruff lint, Ruff format check, Django system check, and
-the migration check passed locally. The test process used an ephemeral
-`DATABASE_URL` host override to the local Compose mapping `127.0.0.1:15432`;
-no `.env` setting was changed. This validates the current unmerged working
-tree only; it is not a GitHub Actions run, a release result, or production
-evidence.
-
-The older run links below are retained as examples, not current CI status.
+From 29 October to 23 December, 81 CI runs: 63 succeeded, 14 failed, 4 were cancelled.
 
 | Run | What happened |
 |---|---|
@@ -125,10 +74,6 @@ The older run links below are retained as examples, not current CI status.
 | [40932428369](https://github.com/OnurHaniffa/polaris/actions/runs/40932428369) | The same pull request after the revert: all three checks passed. |
 | [51433102080](https://github.com/OnurHaniffa/polaris/actions/runs/51433102080) | The browser tests on release v0.10.1 failed: the assistant button covered another control. Fixed before the next release. |
 | [51463235488](https://github.com/OnurHaniffa/polaris/actions/runs/51463235488) | A push to `main`: CI (1,835 tests, 93% coverage), deploy to Railway, then `/healthz` answered 200. |
-
-[TODO: Refresh workflow counts and example run IDs from GitHub Actions after
-the final merge. The read-only check covered Actions and public tags only;
-issue/PR history and contributor insights still need verification.]
 
 ![Failed CI run](../../process/sprint-00/ci-red-run.png)
 

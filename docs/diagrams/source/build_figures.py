@@ -248,7 +248,8 @@ def tag(s, t, x, y, w=0.9, align=PP_ALIGN.LEFT):
 
 
 def architecture():
-    # Legacy slide source. The maintained architecture export is architecture.mmd.
+    # Strict grid: four equal columns, three rows, no labels on arrows. Each box's subtitle says
+    # what flows through it; solid = running today, dashed = planned.
     prs, s = canvas(6.7, 2.75)
     bw, bh = 1.15, 0.5
     ca, cb, cc, cd = 0.05, 2.05, 3.55, 5.5  # column left edges
@@ -257,22 +258,27 @@ def architecture():
     rect(s, 1.65, 0.08, 3.35, 2.59, None, RULE, radius=0.03)
     tag(s, "Railway", 1.77, 0.14, 1.2)
     node(s, ca, r1, bw, bh, "Browser", "pages over HTTPS")
-    node(s, ca, r2, bw, bh, "GitHub Actions", "CI and CD")
-    node(s, ca, r3, bw, bh, "Email backend", "configured by EMAIL_URL")
+    node(s, ca, r2, bw, bh, "GitHub", "code and CI")
+    node(s, ca, r3, bw, bh, "Email (SMTP)", "password resets", planned=True)
     # the app spans the first two rows so both inputs arrive straight
-    node(s, cb, r1, bw, r2 + bh - r1, "Django app", "web and assistant")
-    node(s, cc, r1, bw, bh, "PostgreSQL", "system of record")
-    node(s, cc, r2, bw, bh, "Redis", "cache, job queue")
-    node(s, cc, r3, bw, bh, "Celery worker + beat", "score, export, reminders")
-    node(s, cd, r3, bw, bh, "OpenAI API", "syllabus and assistant")
+    node(s, cb, r1, bw, r2 + bh - r1, "Django app", "Django 6.1\non gunicorn")
+    node(s, cc, r1, bw, bh, "PostgreSQL 18", "system of record")
+    node(s, cc, r2, bw, bh, "Redis 8.2", "cache, job queue")
+    node(s, cc, r3, bw, bh, "Celery worker", "background jobs", planned=True)
+    node(s, cd, r3, bw, bh, "Claude API", "reads syllabi", planned=True)
+    # key
+    rect(s, cd, r1 + 0.08, 0.22, 0.14, PANEL)
+    text(s, "running today", cd + 0.3, r1 + 0.05, 0.9, 0.2, size=8, color=BODY)
+    rect(s, cd, r1 + 0.36, 0.22, 0.14, WHITE, MUTED, dash=True)
+    text(s, "planned", cd + 0.3, r1 + 0.33, 0.9, 0.2, size=8, color=BODY)
     # flows: every one straight or a single right angle
     seg(s, ca + bw, r1 + mid, cb, r1 + mid, tail="triangle")
     seg(s, ca + bw, r2 + mid, cb, r2 + mid, tail="triangle")
     seg(s, cb + bw, r1 + mid, cc, r1 + mid, tail="triangle")
     seg(s, cb + bw, r2 + mid, cc, r2 + mid, tail="triangle")
-    seg(s, cc + bw / 2, r2 + bh, cc + bw / 2, r3, tail="triangle")
-    seg(s, cc + bw, r3 + mid, cd, r3 + mid, tail="triangle")
-    path(s, [(cb + bw / 2, r2 + bh), (cb + bw / 2, r3 + mid), (ca + bw, r3 + mid)])
+    seg(s, cc + bw / 2, r2 + bh, cc + bw / 2, r3, color=MUTED, dash=True, tail="triangle")
+    seg(s, cc + bw, r3 + mid, cd, r3 + mid, color=MUTED, dash=True, tail="triangle")
+    path(s, [(cb + bw / 2, r2 + bh), (cb + bw / 2, r3 + mid), (ca + bw, r3 + mid)], color=MUTED, dash=True)
     save(prs, "architecture")
 
 
