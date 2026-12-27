@@ -58,21 +58,27 @@ def start(request, *, offering, perms_for, **_):
 @require_offering_access(edit=True)
 def start_obs(request, *, offering, perms_for, **_):
     form = ObsImportForm(request.POST)
-    if not form.is_valid():
-        return render(
-            request,
-            "ingestion/start.html",
-            _ctx(
-                offering,
-                perms_for,
-                form=SyllabusUploadForm(),
-                obs_form=form,
-                active_tab="obs",
-            ),
-            status=400,
-        )
-    job = create_obs_job(request.user, offering, form.cleaned_data["url"])
-    return redirect("ingestion:job", job_id=job.pk)
+    if form.is_valid():
+        try:
+            job = create_obs_job(request.user, offering, form.cleaned_data["url"])
+        except ValidationError as e:  # daily limit, or the term closed meanwhile
+            form.add_error(None, e)
+        else:
+            return redirect("ingestion:job", job_id=job.pk)
+    return render(
+        request,
+        "ingestion/start.html",
+        _ctx(
+            offering,
+            perms_for,
+            form=SyllabusUploadForm(),
+            obs_form=form,
+            active_tab="obs",
+            has_setup=offering.learning_outcomes.exists() or offering.assessments.exists(),
+            recent_jobs=offering.ingestion_jobs.filter(kind=IngestionJob.Kind.SYLLABUS)[:5],
+        ),
+        status=400,
+    )
 
 
 @login_required

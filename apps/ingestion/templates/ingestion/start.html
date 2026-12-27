@@ -48,6 +48,7 @@
     <p class="pl-ai-card__lead">Paste the public OBS Bologna course address. It is validated and read through the same review pipeline.</p>
     <form method="post" action="{% url 'ingestion:start_obs' offering_id=offering.pk %}" novalidate>
       {% csrf_token %}
+      {% if obs_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ obs_form.non_field_errors|join:" " }}</div>{% endif %}
       {{ obs_form.url.label_tag }}
       {{ obs_form.url }}
       {% for err in obs_form.url.errors %}<div class="invalid-feedback d-block">{{ err }}</div>{% endfor %}

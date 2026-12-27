@@ -137,28 +137,39 @@ def run_syllabus_extraction(self, job_id: int) -> None:
     save_ready(job, extraction, draft)
 
 
-@shared_task(bind=True, autoretry_for=(httpx.TransportError,), retry_backoff=15, max_retries=3)
+OBS_UNREACHABLE = "OBS could not be reached. Try again later or upload the syllabus file."
+OBS_TOO_SHORT = "That OBS page has almost no text. Is it the course detail page?"
+
+
+@shared_task(bind=True, max_retries=3)
 def run_obs_import(self, job_id: int):
+    """Fetch the OBS course page, save its text as the job's file, then queue the normal extraction.
+    Like the extraction, every way it ends leaves the job FAILED or handed on, and a Discard pressed
+    meanwhile wins (mark_failed only writes to an active job)."""
     job = IngestionJob.objects.get(pk=job_id)
     if job.status != IngestionJob.Status.PENDING:
         return
     try:
         text = html_to_text(fetch_obs_page(job.source_url))
     except ValidationError as exc:
-        job.status = IngestionJob.Status.FAILED
-        job.error = " ".join(exc.messages)
-        job.save(update_fields=["status", "error", "updated_at"])
+        mark_failed(job, " ".join(exc.messages))
         return
     except httpx.HTTPStatusError as exc:
-        job.status = IngestionJob.Status.FAILED
-        job.error = f"OBS answered with error {exc.response.status_code}. Check the link or upload the syllabus file."
-        job.save(update_fields=["status", "error", "updated_at"])
+        status = exc.response.status_code
+        mark_failed(job, f"OBS answered with error {status}. Check the link or upload the syllabus file.")
         return
+    except httpx.TransportError as exc:  # timeout, refused connection, DNS
+        if self.request.retries >= self.max_retries:
+            mark_failed(job, OBS_UNREACHABLE, detail=repr(exc))
+            return
+        raise self.retry(exc=exc, countdown=15 * 2**self.request.retries) from exc
+    except Exception as exc:
+        mark_failed(job, UNEXPECTED, detail=repr(exc))
+        raise  # still logged by Celery
     if len(text) < 300:
-        job.status = IngestionJob.Status.FAILED
-        job.error = "That OBS page has almost no text. Is it the course detail page?"
-        job.save(update_fields=["status", "error", "updated_at"])
+        mark_failed(job, OBS_TOO_SHORT)
         return
     job.file.save(f"obs-{job.pk}.txt", ContentFile(text.encode("utf-8")), save=False)
     job.save(update_fields=["file", "updated_at"])
-    run_syllabus_extraction.run(job.pk)
+    # Queued, not called inline: as its own task the extraction keeps its retries and failure messages.
+    run_syllabus_extraction.delay(job.pk)
