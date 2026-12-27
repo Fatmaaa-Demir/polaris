@@ -1,42 +1,18 @@
-# Section 4 Evidence — Indexes, Views and Recovery
+# Sections 3 and 4: where the numbers come from
 
-This file lists the evidence for Section 4 of the CSE 321 report: what is
-already in the repository, and what still has to be measured. The scripts in
-`sql/` only read, or change the schema inside a transaction that is rolled
-back.
+All measurements were taken on 27 December 2026. The raw outputs are in
+`evidence/`.
 
-## In the repository
+| Measurement | Where it ran | How | Raw output |
+|---|---|---|---|
+| Table sizes and row counts | Production, PostgreSQL 18.7, read-only catalog queries | the size query from `sql/table_sizes.sql` and one `count(*)` per table, through `railway ssh` | `table-sizes-production.tsv`, `row-counts-production-vs-restored.tsv` |
+| Dead rows and last autovacuum | Production, read-only | `pg_stat_user_tables` | `vacuum-stats-production.tsv` |
+| Grade lookup plan with the indexes | Production, read-only session | `EXPLAIN (ANALYZE, BUFFERS)` from `sql/idx_grade_enrollment.sql` | `plan-production-pg18.txt` |
+| Plans with and without the enrollment indexes | Restored copy, PostgreSQL 17.12 | `sql/idx_grade_enrollment.sql` (drops both indexes inside a transaction, then rolls back) | `plans-restored-copy-pg17.txt` |
+| The same at 100× the grades | Scaled local copy (141,100 grade rows, synthetic) | same script | `plans-scaled-copy-pg17.txt` |
+| Materialized-view refresh timings | Restored copy, PostgreSQL 17.12 | 5 × `REFRESH MATERIALIZED VIEW CONCURRENTLY` per view | `mv-refresh-timings-pg17.txt` |
+| Backup and restore drill | Production → local copy | `pg_dump -Fc` in the Railway Postgres container, `pg_restore --exit-on-error`, row counts per table, `rebuild_scores --check` | `row-counts-production-vs-restored.tsv` (all 35 tables equal); `rebuild_scores --check`: 0 mismatches on the copy and on production |
+| Railway backups | Railway dashboard, Postgres → Backups | read | no schedule (Pro plan needed); one platform snapshot on 13 Dec |
 
-- Materialized-view definitions and their unique indexes are in
-  `apps/scoring/migrations/0002_materialized_views.py`.
-- Score snapshots are written by `apps/scoring/snapshots.py` and refreshed by
-  the task in `apps/scoring/tasks.py`; the scoring tests cover both.
-- `rebuild_scores --check` compares the stored cumulative PO scores with a
-  fresh engine run and writes nothing.
-- `sql/table_sizes.sql`: rows, columns and sizes of every table and
-  materialized view.
-- `sql/idx_grade_enrollment.sql`: the grade lookup plan with and without an
-  index on `grading_grade.enrollment_id`. The table has two identical indexes
-  on that column (`grade_enrollment_idx` and Django's foreign-key index
-  `grading_grade_enrollment_id_8fc240c9`), so the script drops both inside a
-  transaction and rolls back. `DROP INDEX` holds an exclusive lock on
-  `grading_grade` until the rollback; the script sets a 2-second
-  `lock_timeout`.
-- `sql/partitioning_sketch.sql`: a partitioned copy of `grading_grade` by
-  term, filled from the live table, with a pruning `EXPLAIN`. Rolled back.
-
-All three scripts were run against a freshly migrated, empty local database to
-check that they run without errors. That run is not evidence of sizes or
-timings.
-
-## Still to collect
-
-- TODO: table sizes. Output of `sql/table_sizes.sql` on production.
-- TODO: EXPLAIN plans. Both plans from `sql/idx_grade_enrollment.sql` on
-  production, with the PostgreSQL version.
-- TODO: materialized-view refresh timings for `mv_course_po_coverage` and
-  `mv_po_attainment` on production data.
-- TODO: backup and restore drill. Dump production, restore into a scratch
-  database, run `rebuild_scores --check` (expect 0 mismatches), and record the
-  commands and output.
-- TODO: Railway backup frequency and retention.
+Production was only read. Every experiment that changes the schema ran on a
+local copy.

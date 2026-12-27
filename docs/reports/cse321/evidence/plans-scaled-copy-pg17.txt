@@ -1,0 +1,70 @@
+              indexname               |                                               indexdef                                                
+--------------------------------------+-------------------------------------------------------------------------------------------------------
+ grade_enrollment_idx                 | CREATE INDEX grade_enrollment_idx ON public.grading_grade USING btree (enrollment_id)
+ grading_grade_assessment_id_dbc8c459 | CREATE INDEX grading_grade_assessment_id_dbc8c459 ON public.grading_grade USING btree (assessment_id)
+ grading_grade_enrollment_id_8fc240c9 | CREATE INDEX grading_grade_enrollment_id_8fc240c9 ON public.grading_grade USING btree (enrollment_id)
+ grading_grade_pkey                   | CREATE UNIQUE INDEX grading_grade_pkey ON public.grading_grade USING btree (id)
+ grading_grade_updated_by_id_3f8d11c8 | CREATE INDEX grading_grade_updated_by_id_3f8d11c8 ON public.grading_grade USING btree (updated_by_id)
+(5 rows)
+
+--- Plan with the enrollment_id indexes
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=12.25..2934.54 rows=1251 width=60) (actual time=0.088..0.456 rows=200 loops=1)
+   Buffers: shared hit=116
+   InitPlan 1
+     ->  Seq Scan on accounts_user  (cost=0.00..5.58 rows=1 width=8) (actual time=0.020..0.021 rows=1 loops=1)
+           Filter: ((email)::text = 'elif.yildiz@polaris.test'::text)
+           Rows Removed by Filter: 125
+           Buffers: shared hit=4
+   ->  Index Scan using catalog_enrollment_pkey on catalog_enrollment e  (cost=0.28..35.15 rows=5 width=8) (actual time=0.064..0.073 rows=1 loops=1)
+         Filter: (student_id = (InitPlan 1).col1)
+         Rows Removed by Filter: 563
+         Buffers: shared hit=13
+   ->  Bitmap Heap Scan on grading_grade g  (cost=6.40..576.05 rows=271 width=60) (actual time=0.023..0.353 rows=200 loops=1)
+         Recheck Cond: (enrollment_id = e.id)
+         Heap Blocks: exact=101
+         Buffers: shared hit=103
+         ->  Bitmap Index Scan on grading_grade_enrollment_id_8fc240c9  (cost=0.00..6.33 rows=271 width=0) (actual time=0.010..0.010 rows=200 loops=1)
+               Index Cond: (enrollment_id = e.id)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=357
+ Planning Time: 0.580 ms
+ Execution Time: 0.481 ms
+(22 rows)
+
+BEGIN
+SET
+DROP INDEX
+DROP INDEX
+--- Plan without any index on enrollment_id
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=16.09..3404.26 rows=1251 width=60) (actual time=0.213..20.931 rows=200 loops=1)
+   Hash Cond: (g.enrollment_id = e.id)
+   Buffers: shared hit=1610
+   InitPlan 1
+     ->  Seq Scan on accounts_user  (cost=0.00..5.58 rows=1 width=8) (actual time=0.013..0.014 rows=1 loops=1)
+           Filter: ((email)::text = 'elif.yildiz@polaris.test'::text)
+           Rows Removed by Filter: 125
+           Buffers: shared hit=4
+   ->  Seq Scan on grading_grade g  (cost=0.00..3015.00 rows=141100 width=60) (actual time=0.005..9.406 rows=141100 loops=1)
+         Buffers: shared hit=1604
+   ->  Hash  (cost=10.45..10.45 rows=5 width=8) (actual time=0.020..0.022 rows=1 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=6
+         ->  Bitmap Heap Scan on catalog_enrollment e  (cost=4.19..10.45 rows=5 width=8) (actual time=0.019..0.020 rows=1 loops=1)
+               Recheck Cond: (student_id = (InitPlan 1).col1)
+               Heap Blocks: exact=1
+               Buffers: shared hit=6
+               ->  Bitmap Index Scan on enrollment_student_idx  (cost=0.00..4.19 rows=5 width=0) (actual time=0.017..0.017 rows=1 loops=1)
+                     Index Cond: (student_id = (InitPlan 1).col1)
+                     Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.120 ms
+ Execution Time: 20.967 ms
+(24 rows)
+
+ROLLBACK
