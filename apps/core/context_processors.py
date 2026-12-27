@@ -8,7 +8,9 @@ def navigation(request):
     role = getattr(request, "active_role", None)
     roles = getattr(request, "available_roles", [])
     items = nav_items_for(role, request.path)
-    if request.user.is_authenticated:
+    # Teaching assistants are usually students; skipping the check for staff roles keeps their
+    # pages inside the query budgets (the page itself is still reachable by its URL).
+    if request.user.is_authenticated and role not in ("head", "admin", "instructor") and request.user.assisting.exists():
         url = safe_reverse("catalog:assisting")
         if url:
             items.append(

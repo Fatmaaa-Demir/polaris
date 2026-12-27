@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: [polaris-cse.duckdns.org, staging-polaris-cse.duckdns.org]
+        host: [web-production-153e9.up.railway.app]  # production on Railway; there is no staging
     steps:
       - name: GET /healthz
         run: |
