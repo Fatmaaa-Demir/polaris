@@ -58,11 +58,12 @@ def header_html(name: str) -> str:
 
 def midterm_structure(markdown: str) -> str:
     """Drop the report's own title lines (the header block replaces them) and number the
-    sections the way the mid-semester report did: "Section 1. ...". """
+    sections the way the mid-semester report did: "Section 1. ..."."""
     start = re.search(r"^## ", markdown, flags=re.M)
     if start:
-        markdown = markdown[start.start():]
+        markdown = markdown[start.start() :]
     return re.sub(r"^## (\d+)\. ", r"## Section \1. ", markdown, flags=re.M)
+
 
 # GitHub-flavoured Markdown (pipe tables, autolinks) plus pandoc's figure detection for
 # an image alone in its paragraph. YAML front matter is off so a stray `---` can't break it.
