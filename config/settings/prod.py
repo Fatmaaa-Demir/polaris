@@ -1,6 +1,14 @@
+from apps.core.monitoring import configure_sentry
+
 from .base import *  # noqa: F403
 
 DEBUG = False
+
+SENTRY_DSN = env("SENTRY_DSN", default="")  # noqa: F405
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="production")  # noqa: F405
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)  # noqa: F405
+configure_sentry(SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE)
+
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")  # noqa: F405
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # Caddy terminates HTTPS
 SECURE_SSL_REDIRECT = True
