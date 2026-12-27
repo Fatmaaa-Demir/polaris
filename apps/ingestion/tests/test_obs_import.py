@@ -19,7 +19,9 @@ from apps.ingestion.obs import validate_obs_url
 from apps.ingestion.services import DAILY_UPLOAD_LIMIT, create_obs_job
 
 URL = "https://obs.acibadem.edu.tr/oibs/bologna/progCourseDetails.aspx?lang=en"
-LONG_HTML = "<html><body>" + "".join(f"<p>Learning outcome {i}: explain design choices.</p>" for i in range(20)) + "</body></html>"
+LONG_HTML = (
+    "<html><body>" + "".join(f"<p>Learning outcome {i}: explain design choices.</p>" for i in range(20)) + "</body></html>"
+)
 
 
 @pytest.fixture
