@@ -2,11 +2,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.accounts.decorators import require_offering_access, require_role
-from apps.accounts.permissions import head_program_or_404, is_head
+from apps.accounts.permissions import is_head
 from apps.accounts.services import get_or_create_student
 from apps.catalog import services
 from apps.catalog.forms import (
@@ -36,6 +37,7 @@ from apps.catalog.selectors import (
 )
 from apps.core.forms import add_service_errors
 from apps.core.navigation import offering_tabs, safe_reverse
+from apps.core.programs import head_program_for
 from apps.ingestion.models import IngestionJob
 from apps.outcomes.selectors import lint_counts
 
@@ -96,11 +98,10 @@ def offering_assistants(request, *, offering, perms_for):
     if request.method == "POST":
         try:
             if "remove" in request.POST:
-                row = get_object_or_404(
-                    OfferingAssistant.objects.select_related("user"),
-                    pk=request.POST["remove"],
-                    offering=offering,
-                )
+                remove_id = request.POST["remove"]
+                if not remove_id.isdigit():
+                    raise Http404
+                row = get_object_or_404(OfferingAssistant.objects.select_related("user"), pk=remove_id, offering=offering)
                 name = row.user.get_full_name()
                 services.remove_assistant(request.user, row)
                 messages.success(request, f"{name} is no longer an assistant.")
@@ -120,12 +121,7 @@ def offering_assistants(request, *, offering, perms_for):
 
 
 def _program(request):
-    program = getattr(request, "active_program", None)
-    if callable(program):
-        program = program()
-    if program is None:
-        return head_program_or_404(request.user)
-    return program
+    return head_program_for(request)
 
 
 # ---------- terms ----------

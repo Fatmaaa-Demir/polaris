@@ -18,7 +18,7 @@ from apps.catalog.models import (
     Term,
 )
 from apps.core import audit
-from apps.scoring.tasks import schedule_refresh
+from apps.scoring.tasks import schedule_full_refresh, schedule_refresh
 
 TERM_FIELDS = ["code", "name", "starts_on", "ends_on", "status"]
 COURSE_FIELDS = ["program", "code", "title", "credits", "ects"]
@@ -88,7 +88,8 @@ def set_term_status(user, term: Term, status: str, *, reason: str = "") -> Term:
     audit.record(user, action, term, before=before, after=after)
     if action == "term.open":
         for offering_id in CourseOffering.objects.filter(term=term).values_list("pk", flat=True):
-            schedule_refresh(offering_id)
+            schedule_refresh(offering_id)  # LO rows of the term's own offerings
+        schedule_full_refresh()  # every student needs a row for the new term, enrolled in it or not
     return term
 
 

@@ -11,11 +11,12 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.decorators import require_offering_access, require_role
 from apps.accounts.models import User
-from apps.accounts.permissions import can_view_student, head_program_or_404, is_head
+from apps.accounts.permissions import can_view_student
 from apps.catalog.models import ProgramOutcome, Term
 from apps.catalog.selectors import default_report_term
 from apps.core import audit
 from apps.core.navigation import offering_tabs
+from apps.core.programs import head_program_for
 from apps.scoring.aggregates import attainment_students as attainment_students_for
 
 from . import selectors
@@ -79,11 +80,7 @@ def _selected_terms(request, program):
 @login_required
 @require_role("head")
 def department(request):
-    program = getattr(request, "active_program", None)
-    if not program:
-        program = head_program_or_404(request.user)
-    if not request.user.is_superuser and not is_head(request.user, program):
-        raise Http404
+    program = head_program_for(request)
     form = DashboardFilterForm(request.GET, program=program)
     filters = form.filters()
     ctx = selectors.department_context(
@@ -101,7 +98,7 @@ def department(request):
 @require_role("head")
 @require_GET
 def attainment_students(request, po_id):
-    program = head_program_or_404(request.user)
+    program = head_program_for(request)
     po = get_object_or_404(ProgramOutcome, pk=po_id, po_set__program=program)
     filters = DashboardFilterForm(request.GET, program=program).filters()
     options = AttainmentOptionsForm(request.GET or None)
@@ -140,7 +137,7 @@ def course_export(request, fmt, *, offering, perms_for, **_):
 def department_export(request, fmt):
     if fmt not in ExportJob.Format.values:
         raise Http404
-    program = head_program_or_404(request.user)
+    program = head_program_for(request)
     filters = DashboardFilterForm(request.POST, program=program).filters()
     job = request_export(request.user, kind=ExportJob.Kind.DEPARTMENT, fmt=fmt, program=program, params=filters.to_params())
     return _export_started(request, job)
@@ -196,7 +193,7 @@ def offering_history(request, *, offering, perms_for, **_):
 @login_required
 @require_role("head")
 def department_history(request):
-    program = head_program_or_404(request.user)
+    program = head_program_for(request)
     return _history_response(request, {"offering": None, "title": f"History · {program.code} department"}, {"program": program})
 
 
@@ -229,7 +226,7 @@ def term_deadline(request, term_id):
     logs = ReminderLog.objects.filter(term=term).select_related("instructor")
     # Terms are shared by all programs; a head only sees reminders to their own program's instructors.
     if not request.user.is_superuser:
-        program = head_program_or_404(request.user)
+        program = head_program_for(request)
         logs = logs.filter(instructor__teaching__course__program=program).distinct()
     return render(request, "reports/term_deadline.html", {"term": term, "form": form, "logs": logs[:50]})
 

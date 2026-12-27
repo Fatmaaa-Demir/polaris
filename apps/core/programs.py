@@ -35,3 +35,15 @@ def active_program(request):
                 if program.pk == chosen_id:
                     return program
     return allowed[0] if allowed else None
+
+
+def head_program_for(request):
+    """The program a head page works on: the active program from the switcher if the user is head
+    there (or a superuser), otherwise their own first head program. A membership with another
+    role (instructor or student elsewhere) never gives head powers over that program."""
+    from apps.accounts.permissions import head_program_or_404, is_head
+
+    program = active_program(request)
+    if program is not None and (request.user.is_superuser or is_head(request.user, program)):
+        return program
+    return head_program_or_404(request.user)

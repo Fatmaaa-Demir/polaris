@@ -58,7 +58,8 @@ def sentry_check(request):
 @login_required
 @require_POST
 def switch_program(request):
-    program = programs_for(request.user).filter(pk=request.POST.get("program") or 0).first()
+    program_id = request.POST.get("program", "")
+    program = programs_for(request.user).filter(pk=program_id).first() if program_id.isdigit() else None
     if program is None:
         raise Http404
     request.session[SESSION_KEY] = program.pk

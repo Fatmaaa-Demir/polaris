@@ -13,7 +13,11 @@ TIMEOUT = httpx.Timeout(20.0)
 
 def validate_obs_url(url: str) -> str:
     parts = urlsplit((url or "").strip())
-    if parts.scheme != "https" or parts.hostname != OBS_HOST or parts.port not in (None, 443):
+    try:
+        port = parts.port
+    except ValueError:  # "…:99999" or "…:abc": urlsplit only complains when the port is read
+        port = -1
+    if parts.scheme != "https" or parts.hostname != OBS_HOST or port not in (None, 443):
         raise ValidationError(f"Paste a link that starts with https://{OBS_HOST}/")
     if parts.username or parts.password:
         raise ValidationError("That link contains a username or password.")
