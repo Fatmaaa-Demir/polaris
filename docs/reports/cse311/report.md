@@ -12,7 +12,7 @@
 
 **Key ingredient.** A small, tested scoring engine that the scores go through, fed by an AI syllabus reader that turns a syllabus into learning outcomes, assessments and weights. The instructor reviews everything before it is saved.
 
-**Backlog tool.** We first wrote the backlog as user stories in the project specification in our repository, each with a point estimate. We managed the work through GitHub, with a branch and a pull request per story. The story id is in the branch name of 38 of the 72 merged pull requests. We did not use GitHub Issues for stories. Only two issues were ever opened.
+**Backlog tool.** We first wrote the backlog as user stories in the project specification in our repository, each with a point estimate. We managed the work through GitHub, with a branch and a pull request per story. The story id is in the branch name of 38 of the 72 merged pull requests. We did not use GitHub Issues for stories. Only two issues were ever opened. We talk in a WhatsApp group, meet briefly after lectures, and plan and review sprints on online calls.
 
 The GitHub Projects board (“POlaris backlog”) came late. On 23 December we consolidated it from the specification backlog and the pull request history, so its items carry that date. We last brought it up to date on 27 December. It has 70 items with Sprint, Points, Tier, Owner and PR fields. Each item is a draft card that names its pull requests by number.
 

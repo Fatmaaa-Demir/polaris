@@ -31,7 +31,7 @@ on Railway. Database constraints enforce referential integrity and uniqueness;
 application services enforce workflows such as instructor review/apply,
 publishing, and stale-change protection.
 
-## 2. Architecture and Class Diagrams
+## 2. System design
 
 ### Architecture
 
@@ -86,7 +86,7 @@ repository.
 from the v0.12.0 code on 27 December: the account, catalog, outcomes, grading,
 scoring, ingestion, core, reporting and assistant applications.
 
-## 3. Data Model, Schema and Sizes
+## 3. Data model
 
 ![POlaris data model](figures/s3-er.png)
 
@@ -172,7 +172,7 @@ ORDER BY pg_total_relation_size(c.oid) DESC;
 
 We ran the script on production on 27 December (PostgreSQL 18.7). The whole
 database is 14.6 MB: 35 tables holding 7,993 rows, plus the two materialized
-views (61 and 64 rows, 32 kB each). The ten largest tables:
+views (61 and 64 rows, 32 kB each). Every table and view, largest first:
 
 | Table | Rows | Columns | Data | Indexes | Total |
 |---|--:|--:|--:|--:|--:|
@@ -186,7 +186,33 @@ views (61 and 64 rows, 32 kB each). The ten largest tables:
 | `assistant_assistantmessage` | 1 | 10 | 8 kB | 80 kB | 96 kB |
 | `core_auditevent` | 2 | 9 | 8 kB | 80 kB | 96 kB |
 | `auth_permission` | 120 | 4 | 16 kB | 48 kB | 88 kB |
-| 27 other tables and views | 408 | | | | 1.3 MB |
+| `catalog_courseoffering` | 15 | 7 | 8 kB | 80 kB | 88 kB |
+| `ingestion_ingestionjob` | 1 | 19 | 8 kB | 48 kB | 80 kB |
+| `outcomes_lopoweight` | 89 | 6 | 8 kB | 64 kB | 80 kB |
+| `catalog_courseoffering_instructors` | 18 | 3 | 8 kB | 64 kB | 72 kB |
+| `catalog_programoutcomeset` | 1 | 5 | 8 kB | 64 kB | 72 kB |
+| `outcomes_assessment` | 49 | 10 | 8 kB | 64 kB | 72 kB |
+| `outcomes_assessmentloweight` | 94 | 4 | 8 kB | 64 kB | 72 kB |
+| `catalog_programoutcome` | 11 | 7 | 8 kB | 48 kB | 64 kB |
+| `outcomes_learningoutcome` | 49 | 5 | 8 kB | 48 kB | 64 kB |
+| `catalog_course` | 12 | 6 | 8 kB | 48 kB | 56 kB |
+| `catalog_program` | 1 | 4 | 8 kB | 48 kB | 56 kB |
+| `catalog_term` | 3 | 6 | 8 kB | 48 kB | 56 kB |
+| `reports_exportjob` | 0 | 13 | 0 kB | 40 kB | 48 kB |
+| `catalog_offeringassistant` | 0 | 5 | 0 kB | 40 kB | 40 kB |
+| `django_content_type` | 30 | 3 | 8 kB | 32 kB | 40 kB |
+| `reports_reminderlog` | 0 | 6 | 0 kB | 32 kB | 40 kB |
+| `reports_transcriptissue` | 0 | 5 | 0 kB | 32 kB | 40 kB |
+| `accounts_user_groups` | 0 | 3 | 0 kB | 32 kB | 32 kB |
+| `accounts_user_user_permissions` | 0 | 3 | 0 kB | 32 kB | 32 kB |
+| `auth_group_permissions` | 0 | 3 | 0 kB | 32 kB | 32 kB |
+| `django_admin_log` | 0 | 8 | 0 kB | 24 kB | 32 kB |
+| `django_migrations` | 35 | 4 | 8 kB | 16 kB | 32 kB |
+| `mv_course_po_coverage (view)` | 61 | 4 | 8 kB | 16 kB | 32 kB |
+| `mv_po_attainment (view)` | 64 | 7 | 8 kB | 16 kB | 32 kB |
+| `auth_group` | 0 | 2 | 0 kB | 24 kB | 24 kB |
+| `reports_completiondeadline` | 0 | 6 | 0 kB | 24 kB | 24 kB |
+| `reports_reminderpreference` | 0 | 4 | 0 kB | 16 kB | 16 kB |
 
 Two things stand out. Most tables are so small that their indexes are bigger
 than their data, because every B-tree needs at least one 8 kB page and Django
@@ -200,9 +226,11 @@ return it. `VACUUM FULL` would shrink the table, at the cost of an exclusive
 lock while it runs. At 2.4 MB this does not matter; on a large deployment the
 delete-and-insert pattern would need watching.
 
-## 4. Indexes, Views, Partitioning, Replication and Fault Tolerance
+## 4. Scalability and fault tolerance
 
 ### Indexes
+
+Every index in the database is a B-tree: 135 in total, of which 35 are primary keys, 32 are other unique indexes and 68 are plain. 27 of them cover more than one column, such as `uniq_grade (assessment_id, enrollment_id)`. One is a partial unique index, `one_active_po_set_per_program`, which allows only one active PO set per program (`WHERE is_active`). We use no hash, GIN, GiST or BRIN indexes: every lookup is by equality or range on keys and dates, which B-trees handle.
 
 `sql/idx_grade_enrollment.sql` compares the plan of "all grades of one
 student" with and without an index on `grading_grade.enrollment_id`. The query
@@ -366,7 +394,7 @@ The application has retry and idempotency behavior for background work:
 
 `section4-evidence.md` lists where each measurement in this section came from.
 
-## 5. Transactions and Isolation Levels
+## 5. Consistency: transactions and isolation levels
 
 The default PostgreSQL transaction in Django is `READ COMMITTED`. This is
 appropriate for short state-changing operations where each statement should see
@@ -401,7 +429,7 @@ The locking and rollback behaviour above is covered by the test suite. On the
 last CI run before submission (run 52149629071, 27 December) 2,056 tests
 passed with 92.22% coverage.
 
-## 6. Teamwork and Task Evidence
+## 6. Teamwork
 
 The GitHub project and pull request history used by the CSE 311 report is the
 source for contribution and ownership:
