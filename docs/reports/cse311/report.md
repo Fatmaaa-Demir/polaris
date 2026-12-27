@@ -22,7 +22,7 @@ The GitHub Projects board (“POlaris backlog”) came late. On 23 December we c
 
 ![Table view](figures/s1-board-table.png)
 
-*The table view grouped by sprint, showing Sprint 10 with owners and pull requests.*
+*The table view grouped by sprint, with the item count of every sprint and Sprint 10 opened: points, owners and pull requests. The Sprint field is the sprint a story was planned for.*
 
 ## 2. Who did what, difficulty, sprints and velocity
 
@@ -50,7 +50,7 @@ Since then, tests go in the same pull request as the code. Nothing was merged in
 
 ![Contributors](figures/s3-contributors.png)
 
-*Insights → Contributors on 27 December: weekly commits for the repository, then each member.*
+*Insights → Contributors on 27 December: weekly commits for the repository, then each member. The fourth panel, Copilot, comes from co-author trailers in pull request #70.*
 
 ![Code frequency](figures/s3-code-frequency.png)
 
