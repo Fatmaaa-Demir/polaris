@@ -292,3 +292,13 @@ def test_check_before_applying_comes_first(client, wizard, ready_job):
     [check] = texts(html, "pl-review-check")
     assert check.startswith("Check before applying") and "Course weights sum to 100%." in check
     assert html.index("Check before applying") < html.index('id="lo-h"')
+
+
+def test_untouched_blank_assessment_row_is_ignored_even_though_its_kind_dropdown_is_posted(wizard, draft):
+    # A browser always sends the selected option of the blank row's Kind dropdown (the first choice),
+    # so an untouched "add a row" line must still count as empty, not as an assessment with no name.
+    first_kind = ReviewForm(draft, wizard.po_set).assessment_formset.forms[0].fields["kind"].choices[0][0]
+    blank = len(draft.assessments)
+    form = ReviewForm(draft, wizard.po_set, data=_post_from(draft, wizard.po_set, **{f"as-{blank}-kind": first_kind}))
+    assert form.is_valid(), (form.assessment_formset.errors, form.cell_errors, form.non_form_errors)
+    assert len(form.to_draft().assessments) == len(draft.assessments)

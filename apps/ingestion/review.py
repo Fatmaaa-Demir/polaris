@@ -91,6 +91,12 @@ class AssessmentForm(forms.Form):
         widget=decimal_input(),
     )
 
+    def has_changed(self):
+        # A browser always posts the Kind dropdown's selected option, so on the blank "add a row" line
+        # Kind looks changed even when nobody touched it. Only the other fields decide whether the
+        # row was filled in; otherwise Save draft and Apply fail with "name is required".
+        return bool(set(self.changed_data) - {"kind"})
+
 
 LOFormSet = forms.formset_factory(LOForm, extra=1, can_delete=True)
 AssessmentFormSet = forms.formset_factory(AssessmentForm, extra=1, can_delete=True)
